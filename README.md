@@ -36,15 +36,15 @@ dougaka は以前 3 つの repo に分かれていた。2026-10-28 にこの rep
 
 | 層 | ファイル | 状態 |
 |---|---|---|
-| 判断コア guest | `aiueos/dougaka_core.cljk`（ns `dougaka.guest`、`:effects #{}`） | **実装済み**：amu check / test が通れば wasm 化する |
+| 判断コア guest | `aiueos/dougaka_core.cljc`（ns `dougaka.guest`、`:effects #{}`） | **実装済み**：amu check / test が通れば wasm 化する |
 | アプリ記述子 | `aiueos/dougaka.edn`（`:aiueos/kind :app`） | 記述のみ。aiueos の session/grant への配線は**未実装** |
-| adapter | `src/dougaka/core.cljk` — 検証 + `build-plan` + ffmpeg argv | **実装済み・実測**（kbb） |
-| 取り込み | `src/dougaka/ingest.cljk` — timeline JSON | **実装済み・実測**（kbb） |
-| 書き出し | `src/dougaka/export.cljk` — 計画 JSON + ffmpeg 台本 + 要約 | **実装済み・実測**（kbb） |
+| adapter | `src/dougaka/core.cljc` — 検証 + `build-plan` + ffmpeg argv | **実装済み・実測**（kbb） |
+| 取り込み | `src/dougaka/ingest.cljc` — timeline JSON | **実装済み・実測**（kbb） |
+| 書き出し | `src/dougaka/export.cljc` — 計画 JSON + ffmpeg 台本 + 要約 | **実装済み・実測**（kbb） |
 | 制作画面 | `site/studio-host.js` + `studio-core.js` + `studio-contract.js` | **実装済み**：ローカル配信で五つのタブと同意・拒否を確認。実生成は未検証 |
-| timeline 画面 | `src/dougaka/view.cljk` + `site/app.cljk` | **実装済み**：従来の計画機能を折りたたみ内に維持 |
-| 公開物の宣言 | `site/site.edn`、`site/dougaka/page.cljk`、`site/vendor/`（+ `PROVENANCE.edn`） | 宣言済み。own-node pin と別 Kubo からの読戻し済み。独自ドメイン公開は未完了 |
-| timeline MCP | `bin/dougaka-mcp`（stdio）+ `src/dougaka/mcp.cljk` | **実装済み・実測**：validate / plan |
+| timeline 画面 | `src/dougaka/view.cljc` + `site/app.cljc` | **実装済み**：従来の計画機能を折りたたみ内に維持 |
+| 公開物の宣言 | `site/site.edn`、`site/dougaka/page.cljc`、`site/vendor/`（+ `PROVENANCE.edn`） | 宣言済み。own-node pin と別 Kubo からの読戻し済み。独自ドメイン公開は未完了 |
+| timeline MCP | `bin/dougaka-mcp`（stdio）+ `src/dougaka/mcp.cljc` | **実装済み・実測**：validate / plan |
 | 生成 MCP | `bin/dougaka-generation-mcp.mjs` | **実装済み・ローカル検査**：モデル、五つの生成、状態・中止・保存。トークンを使う実生成は未検証 |
 | 分散状態 | ADR 0005 の `mon` / `ito` / `nuno` | **未実装**（設計のみ。docs/aiueos-dapp.md） |
 | Murakumo 生成 | ブラウザから直接接続。トークンはタブのメモリのみ | カタログで self-hosted かつ production/verified のモデルだけを選ぶ。現在の voice は unverified で選択不可。`configured=false` の明示時は停止。動画は 1 ジョブ約 5 秒まで |

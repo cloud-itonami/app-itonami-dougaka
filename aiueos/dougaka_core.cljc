@@ -1,7 +1,7 @@
 (ns dougaka.guest
   "dougaka の判断コア guest — pure。i64 しか扱わないので、文字列・keyword との
   橋渡しは adapter (dougaka.core) が持つ。parity の表は
-  test/fixtures/parity.edn で、test/dougaka/parity_test.cljk がこの ns を、
+  test/fixtures/parity.edn で、test/dougaka/parity_test.cljc がこの ns を、
   amu test が guest を、test/guest_parity.mjs が wasm 産物を同じ表で照合する。
 
   互換の範囲: 本家 dougaka (cloud-itonami/dougaka) の render 計画の形
@@ -10,10 +10,10 @@
 
   test-* は test/fixtures/parity.edn の 21 行を関数ごとに 1 本へ写したもの
   （aspect/dims 9 / scene-count 4 / duration 4 / shot 4）。表を変えたらここも変える。
-  test/dougaka/parity_test.cljk がこの関数別件数を表と照合する。
+  test/dougaka/parity_test.cljc がこの関数別件数を表と照合する。
 
   テストはゼロ引数 `test-*`（戻り 1/0。true 返しは通らない）。実行:
-    <kotoba-lang>/amu/bin/amu test aiueos/dougaka_core.cljk"
+    <kotoba-lang>/amu/bin/amu test aiueos/dougaka_core.cljc"
   (:export [main aspect-code dims-w dims-h scene-count-ok? duration-ok?
             shot-ok? empty-score
             test-aspect-dims test-scene-count-gate test-duration-gate

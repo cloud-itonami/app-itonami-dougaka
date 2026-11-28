@@ -15,7 +15,7 @@ cd lg
 ## 1. Run the test suite
 
 ```bash
-kbb run_tests.cljk
+kbb run_tests.cljc
 ```
 
 ```

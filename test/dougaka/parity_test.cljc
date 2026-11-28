@@ -2,7 +2,7 @@
   "parity fixture（test/fixtures/parity.edn）を adapter で全行照合する。
 
   同じ表を guest が 2 か所で通す:
-    - aiueos/dougaka_core.cljk の test-*（amu test、:jvm-kir :js :wasm）
+    - aiueos/dougaka_core.cljc の test-*（amu test、:jvm-kir :js :wasm）
     - test/guest_parity.mjs（コンパイル済み wasm を host で）"
   (:require [cljs.test :refer [deftest is testing]]
             [clojure.edn :as edn]

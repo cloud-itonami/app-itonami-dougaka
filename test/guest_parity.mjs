@@ -1,5 +1,5 @@
 // guest parity — test/fixtures/parity.edn を、コンパイル済みの wasm guest
-// （aiueos/dougaka_core.wasm）で回す。adapter 側（test/dougaka/parity_test.cljk）
+// （aiueos/dougaka_core.wasm）で回す。adapter 側（test/dougaka/parity_test.cljc）
 // と同じ表なので、両方が通れば guest と adapter は表の全行で数値一致している。
 //
 // 実行 host は kototama-browser-host-v1（kotoba-lang/amu/runtime/browser-host.mjs

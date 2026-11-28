@@ -2,7 +2,7 @@
 
 `app/` is the Tauri v3 shell that ships the real dougaka Studio UI
 (`../site/studio-host.js` — generation modes, jobs, local management —
-plus the scittle timeline-plan app in `../site/app.cljk`) in a WebView.
+plus the scittle timeline-plan app in `../site/app.cljc`) in a WebView.
 It is not a blueprint viewer: `npm run build` assembles `dist/` from the
 repo's own `site/` and `src/` sources, verbatim.
 
@@ -47,15 +47,15 @@ committed; delete it and re-run `tauri android init --ci` if it breaks.
 
 `vendor/PINS.json` records sha256 for the client runtime + consent CSS
 (the exact `site/site.edn` `:client-runtime` pin), the pinned
-`kotoba.lang.text` source (`:external` pin), and the DADS stylesheet.
+`kotoba.lang.text` source (`:external` pin).
 `scripts/build.mjs` refuses to build on pin drift. Provenance for each
 file is in `PINS.json` `provenance`.
 
 ## Limits (Stage 1)
 
 - Store signing and production deployment are separate release steps.
-- The shell HTML (`src/index.html`) mirrors `site/dougaka/page.cljk`
+- The shell HTML (`src/index.html`) mirrors `site/dougaka/page.cljc`
   (same mounts, script order, CSP) because the web site build
-  (`scripts/build-site.cljk`, kbb + sibling checkouts) cannot run at
-  APK build time. If `page.cljk` changes, update the shell to match.
+  (`scripts/build-site.cljc`, kbb + sibling checkouts) cannot run at
+  APK build time. If `page.cljc` changes, update the shell to match.
 - Icons are the Tauri placeholder set from the series template.

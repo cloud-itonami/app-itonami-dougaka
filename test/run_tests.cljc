@@ -3,7 +3,7 @@
   エラーがあれば exitCode を 1 にする。
 
   classpath（west レイアウト、repo ルートで）:
-    kbb --backend sci --classpath src:test:../../kotoba-lang/text/src test/run_tests.cljk"
+    kbb --backend sci --classpath src:test:../../kotoba-lang/text/src test/run_tests.cljc"
   (:require [cljs.test :refer [run-tests]]
             [dougaka.parity-test]
             [dougaka.core-test]

@@ -1,5 +1,5 @@
 (ns dougaka.core
-  "dougaka の adapter — guest（aiueos/dougaka_core.cljk, ns `dougaka.guest`）と
+  "dougaka の adapter — guest（aiueos/dougaka_core.cljc, ns `dougaka.guest`）と
   **同名・同引数順・同結果**の判定関数と、その上の純粋な render 計画モデル。
 
   本家 dougaka (この repo の server/、旧 cloud-itonami/dougaka) の render グラフは timeline を受けて
