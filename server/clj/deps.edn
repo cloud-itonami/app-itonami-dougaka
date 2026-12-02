@@ -35,7 +35,7 @@
          :git/sha "38654600c00caea2caec9ec0650625f2f6a69378"
          :deps/root "lib/kotoba.edn"}
        ;; kotoba.test (clojure.test-compatible surface), not clojure.test --
-        ;; scripts/migrate-clojure-test-to-kotoba-test.cljk. Explicit floor.
+        ;; scripts/migrate-clojure-test-to-kotoba-test.cljc. Explicit floor.
         io.github.kotoba-lang/test
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
          :git/sha "38654600c00caea2caec9ec0650625f2f6a69378"

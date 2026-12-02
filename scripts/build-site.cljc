@@ -3,10 +3,10 @@
 ;; 公開候補はこのバイト列を使う。公開は pin と配信 readback を別途要する。
 ;;
 ;;   kbb --backend sci \
-;;     --classpath "src:site:../../kotoba-lang/text/src:../../kotoba-lang/jp-go-digital-design-system/src:../../kotoba-lang/html/src:../../kotoba-lang/css/src" \
-;;     scripts/build-site.cljk [out-dir]
+;;     --classpath "src:site:../../kotoba-lang/text/src:../../kotoba-lang/html/src" \
+;;     scripts/build-site.cljc [out-dir]
 ;;
-;; 環境変数: KOTOBA_LANG（既定 ../../kotoba-lang）、DDS_CSS（dds.css のパス）。
+;; 環境変数 KOTOBA_LANG（既定 ../../kotoba-lang）。
 (ns build-site
   (:require ["fs" :as fs]
             ["path" :as path]
@@ -63,16 +63,10 @@
       (fs/mkdirSync (path/dirname (str out-dir "/" to)) #js {:recursive true})
       (fs/writeFileSync (str out-dir "/" to) body))))
 
-(def dds-css
-  (fs/readFileSync (or (aget js/process.env "DDS_CSS")
-                       (str kotoba-lang "/jp-go-digital-design-system/resources/jp_go_dds/dds.css"))
-                   "utf8"))
-
 (def document (resolve (symbol (str (get-in site [:page :ns])) (str (get-in site [:page :fn])))))
 
 (def html
-  (document {:css dds-css
-             :vendor-scripts (mapv #(str "vendor/" %) (:vendor site))
+  (document {:vendor-scripts (mapv #(str "vendor/" %) (:vendor site))
              :scittle-scripts (mapv :to (concat (:external site) (:sources site)))}))
 
 ;; 外部リクエストゼロ: src / href はすべて相対でなければならない。

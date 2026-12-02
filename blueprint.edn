@@ -20,7 +20,7 @@
  :itonami.blueprint/implementation
  {:language :kotoba
   :target :wasm32-browser-kotoba-v1
-  :guest "aiueos/dougaka_core.cljk"
+  :guest "aiueos/dougaka_core.cljc"
   :descriptor "aiueos/dougaka.edn"
   :ui :scittle-re-frame-reagent
   :capabilities []}}

@@ -1,9 +1,9 @@
-;; dougaka の parity fixture — guest（aiueos/dougaka_core.cljk）と adapter
-;; （src/dougaka/core.cljk）が同じ入力に同じ i64 を返すことの表。
+;; dougaka の parity fixture — guest（aiueos/dougaka_core.cljc）と adapter
+;; （src/dougaka/core.cljc）が同じ入力に同じ i64 を返すことの表。
 ;;
 ;; 3 か所がこの表を読む / 写す:
-;;   1. test/dougaka/parity_test.cljk   — adapter で全行を照合する（kbb）
-;;   2. aiueos/dougaka_core.cljk の test-* — 同じ行を手で写す（amu test、3 target）
+;;   1. test/dougaka/parity_test.cljc   — adapter で全行を照合する（kbb）
+;;   2. aiueos/dougaka_core.cljc の test-* — 同じ行を手で写す（amu test、3 target）
 ;;   3. test/guest_parity.mjs            — 同じ表を wasm で回す
 ;;
 ;; 符号化: aspect portrait=0 landscape=1、不正=-1。真偽は 1/0。

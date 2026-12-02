@@ -25,7 +25,7 @@ test("dist carries the real Studio UI, not a blueprint viewer", async () => {
   for (const ref of ["./studio-host.js", "./studio.css", "./dougaka/core.cljs", "./app.cljs", "./kotoba/lang/text.cljs"]) {
     assert.ok(index.includes(`src="${ref}"`) || index.includes(`href="${ref}"`), ref);
   }
-  // Mount ids the real UI needs (site/dougaka/page.cljk contract).
+  // Mount ids the real UI needs (site/dougaka/page.cljc contract).
   assert.ok(index.includes('id="dougaka-studio"'));
   assert.ok(index.includes('id="app"'));
   // Every referenced local file exists in dist.
@@ -49,7 +49,6 @@ test("THIRD-PARTY-LICENSES.md attributes every vendored file", async () => {
     ["vendor/kotoba-client-runtime.js", "Apache-2.0", "kotoba-lang/kotoba"],
     ["vendor/kotoba-client-consent.css", "Apache-2.0", "kotoba-lang/kotoba"],
     ["vendor/kotoba/lang/text.cljs", "Apache-2.0", "kotoba-lang/text"],
-    ["vendor/dds.css", "MIT", "digital-go-jp/design-system-example-components-html"],
   ];
   for (const [file, spdx, upstream] of sections) {
     const heading = `## ${file}`;

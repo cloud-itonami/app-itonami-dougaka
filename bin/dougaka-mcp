@@ -4,7 +4,7 @@
 ;; itonami agent は呼び出しのたびにこのプロセスを 1 つ起動し、stdin に
 ;; initialize → notifications/initialized → 要求 の 3 行を書いて閉じる。だから
 ;; ここは行ごとに応答し、stdin の EOF で終わる（exit 0）。stdout には JSON-RPC の
-;; 行だけを書き、診断は stderr へ出す。中身（tool と判定）は src/dougaka/mcp.cljk。
+;; 行だけを書き、診断は stderr へ出す。中身（tool と判定）は src/dougaka/mcp.cljc。
 ;;
 ;; ## 依存は repo の nbb.edn の pin から取る
 ;;
@@ -14,7 +14,7 @@
 ;; 渡す）。起動は sci ドア（`kbb --backend sci --config <repo>/nbb.edn
 ;; <script>`）で行う: engine は `--config` の nbb.edn をアンカーにし、その
 ;; :paths / :deps（kotoba-lang/kotoba の pin、gitlibs キャッシュから解決）を
-;; 構築する。`kbb <script>` の deps ドア（bin/kbb → kbb_deps.cljk）は script
+;; 構築する。`kbb <script>` の deps ドア（bin/kbb → kbb_deps.cljc）は script
 ;; の上位の nbb.edn（kbb 自身の checkout のもの）を解決する経路で、cwd が
 ;; repo でも解決しない（その推移依存に外部の dead dep がいる）。
 
