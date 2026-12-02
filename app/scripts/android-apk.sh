@@ -44,8 +44,11 @@ if ! entries=$(unzip -Z1 "$apk"); then
   echo "Unable to read APK entries for $target" >&2
   exit 1
 fi
-if ! printf '%s\n' "$entries" | grep -Fxq "lib/$abi/libdougaka_app_lib.so"; then
-  echo "APK missing the dougaka native library for $abi" >&2
-  exit 1
-fi
+library="lib/$abi/libdougaka_app_lib.so"
+case $(printf '%s\n' "$entries" | grep -Fxc "$library" || true) in
+  0) echo "APK missing the dougaka native library for $abi" >&2; exit 1 ;;
+  1) ;;
+  *) echo "APK contains duplicate dougaka native libraries for $abi" >&2; exit 1 ;;
+esac
+node scripts/verify-apk-library.mjs "$apk" "$library" "$abi"
 shasum -a 256 "$apk"
