@@ -54,7 +54,7 @@
   :css             vendored dds.css の中身（jp-go-dds.page は I/O を持たない）
   :vendor-scripts  [\"vendor/react.production.min.js\" …]（この順で <script src>）
   :scittle-scripts [\"kotoba/lang/text.cljs\" … \"app.cljs\"]（この順で scittle）"
-  [{:keys [css vendor-scripts scittle-scripts]}]
+  [{:keys [css vendor-scripts scittle-scripts semantic-studio?]}]
   (dds-page/->page
    {:title site-title
     :description site-description
@@ -69,6 +69,7 @@
                  [:link {:rel "stylesheet" :href "./studio.css"}]
                  [:link {:rel "stylesheet" :href "./kotoba-client-consent.css"}]
                  [:script {:type "module" :src "./studio-host.js"}]]
+                (when semantic-studio? [[:script {:type "module" :src "./semantic-studio.js"}]])
                 (map (fn [src] [:script {:src (str "./" src)}]) vendor-scripts)
                 (map (fn [src] [:script {:type "application/x-scittle" :src (str "./" src)}])
                      scittle-scripts)))}

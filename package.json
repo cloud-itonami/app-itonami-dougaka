@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.17.1",
   "license": "AGPL-3.0-or-later",
   "description": "dougaka — Itonami の画像・動画・音声制作 dapp",
   "scripts": {
@@ -14,6 +15,23 @@
     "build:site": "kbb --backend sci --classpath src:site:../../kotoba-lang/text/src:../../kotoba-lang/jp-go-digital-design-system/src:../../kotoba-lang/html/src:../../kotoba-lang/css/src scripts/build-site.cljk",
     "mcp": "kbb bin/dougaka-mcp",
     "mcp:generation": "node bin/dougaka-generation-mcp.mjs",
-    "auto-publish": "node bin/dougaka-auto-publish.mjs"
+    "auto-publish": "node bin/dougaka-auto-publish.mjs",
+    "generate:sdk": "node scripts/generate-sdk.mts",
+    "check:semantic": "tsc --noEmit",
+    "test:semantic": "tsx --test test/semantic-studio.test.mts",
+    "build:semantic": "node scripts/build-semantic.mts"
+  },
+  "dependencies": {
+    "@osdk/api": "2.95.0",
+    "@osdk/client": "2.95.0"
+  },
+  "devDependencies": {
+    "@osdk/generator": "2.95.0",
+    "@osdk/generator-converters.ontologyir": "2.95.0",
+    "@osdk/maker": "0.94.0",
+    "@types/node": "24.13.2",
+    "esbuild": "0.27.0",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3"
   }
 }

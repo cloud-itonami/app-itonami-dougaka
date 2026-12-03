@@ -22,7 +22,7 @@ test("vendor pins match the vendored files (site/site.edn pins)", async () => {
 
 test("dist carries the real Studio UI, not a blueprint viewer", async () => {
   const index = await readFile(join(appRoot, "dist/index.html"), "utf8");
-  for (const ref of ["./studio-host.js", "./studio.css", "./dougaka/core.cljs", "./app.cljs", "./kotoba/lang/text.cljs"]) {
+  for (const ref of ["./studio-host.js", "./semantic-studio.js", "./studio.css", "./dougaka/core.cljs", "./app.cljs", "./kotoba/lang/text.cljs"]) {
     assert.ok(index.includes(`src="${ref}"`) || index.includes(`href="${ref}"`), ref);
   }
   // Mount ids the real UI needs (site/dougaka/page.cljk contract).
@@ -41,6 +41,7 @@ test("dist carries the real Studio UI, not a blueprint viewer", async () => {
   const release = JSON.parse(await readFile(join(appRoot, "dist/release.json"), "utf8"));
   assert.equal(release.id, "network.itonami.dougaka");
   assert.equal(release.tauri, "3.0.0-alpha.6");
+  assert.equal(release.files["semantic-studio.js"], sha(await readFile(join(appRoot, "dist/semantic-studio.js"))));
 });
 
 test("THIRD-PARTY-LICENSES.md attributes every vendored file", async () => {
