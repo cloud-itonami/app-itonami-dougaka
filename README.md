@@ -138,6 +138,22 @@ CLI は公開カタログでモデルを再確認し、生成、手動操作な�
 
 ## 動かし方
 
+### OSDK Semantic Studio
+
+`dougaka.studio` は単独 Web ビルドと Tauri の静的シェルに含まれます。`VideoProject` と
+`ClipRenderJob` を Maker で定義し、生成した SDK と Action メタデータから操作フォームを構成します。
+プロジェクト、生成待ちジョブ、公開依頼、操作監査はタブ内のセッションに保存します。
+公開依頼は入力の dry-run と人による確認を経て記録します。レンダリングと外部公開は別工程です。
+
+```sh
+pnpm install --frozen-lockfile    # Node 24、リポジトリルート
+pnpm run generate:sdk .agent-output/sdk-check
+diff -r sdk .agent-output/sdk-check/sdk
+pnpm run check:semantic
+pnpm run test:semantic
+pnpm --dir app run build
+```
+
 west レイアウト（`<root>/cloud-itonami/app-itonami-dougaka` の隣に `<root>/kotoba-lang/…`）を前提にする。
 
 ```sh

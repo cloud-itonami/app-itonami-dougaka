@@ -1,0 +1,30 @@
+name: Semantic Studio
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  semantic-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify two isolated SDK generations
+        run: |
+          pnpm run generate:sdk "$RUNNER_TEMP/dougaka-a"
+          pnpm run generate:sdk "$RUNNER_TEMP/dougaka-b"
+          diff -r "$RUNNER_TEMP/dougaka-a" "$RUNNER_TEMP/dougaka-b"
+          diff -r sdk "$RUNNER_TEMP/dougaka-a/sdk"
+      - run: pnpm run check:semantic
+      - run: pnpm run test:semantic
+      - run: pnpm exec node --test test/{studio,studio-local,consent-display,generation-mcp,auto-publish}.test.mjs
+      - run: pnpm --dir app run build
+      - run: pnpm exec node --test app/test/*.test.mjs
