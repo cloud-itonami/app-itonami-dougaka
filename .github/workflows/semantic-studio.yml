@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify the pull request head
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$PR_HEAD"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -22,7 +28,7 @@ jobs:
           pnpm run generate:sdk "$RUNNER_TEMP/dougaka-a"
           pnpm run generate:sdk "$RUNNER_TEMP/dougaka-b"
           diff -r "$RUNNER_TEMP/dougaka-a" "$RUNNER_TEMP/dougaka-b"
-          diff -r sdk "$RUNNER_TEMP/dougaka-a/sdk"
+          git diff --no-index -- sdk "$RUNNER_TEMP/dougaka-a/sdk"
       - run: pnpm run check:semantic
       - run: pnpm run test:semantic
       - run: pnpm exec node --test test/{studio,studio-local,consent-display,generation-mcp,auto-publish}.test.mjs

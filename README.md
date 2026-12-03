@@ -148,7 +148,7 @@ CLI は公開カタログでモデルを再確認し、生成、手動操作な�
 ```sh
 pnpm install --frozen-lockfile    # Node 24、リポジトリルート
 pnpm run generate:sdk .agent-output/sdk-check
-diff -r sdk .agent-output/sdk-check/sdk
+git diff --no-index -- sdk .agent-output/sdk-check/sdk
 pnpm run check:semantic
 pnpm run test:semantic
 pnpm --dir app run build
