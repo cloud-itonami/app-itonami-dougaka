@@ -26,9 +26,11 @@
            [:meta {:name "color-scheme" :content "dark"}]
            [:meta {:name "description" :content site-description}]
            [:title site-title]
+           [:link {:rel "stylesheet" :href "./dds.css"}]
            [:link {:rel "stylesheet" :href "./studio.css"}]
            [:link {:rel "stylesheet" :href "./kotoba-client-consent.css"}]
-           [:script {:type "module" :src "./studio-host.js"}]]
+           [:script {:type "module" :src "./studio-host.js"}]
+           [:script {:type "module" :src "./semantic-studio.js"}]]
           (concat (map (fn [src] [:script {:src (str "./" src)}]) vendor-scripts)
                   (map (fn [src] [:script {:type "application/x-scittle" :src (str "./" src)}])
                        scittle-scripts)))

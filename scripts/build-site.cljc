@@ -50,6 +50,11 @@
 (doseq [{:keys [from to]} (:modules site)]
   (copy! from (str out-dir "/" to)))
 
+(let [build (cp/spawnSync "node" #js ["scripts/build-semantic.mts" (str out-dir "/semantic-studio.js")]
+                         #js {:stdio "inherit"})]
+  (when-not (= 0 (.-status build))
+    (throw (js/Error. "Dougaka Semantic Studio bundle failed"))))
+
 (doseq [{:keys [from to sha256]} (get-in site [:client-runtime :files])]
   (let [sha (get-in site [:client-runtime :sha])
         r (cp/spawnSync "git" #js ["-C" wasm-webcomponent "show" (str sha ":" from)]
@@ -62,6 +67,8 @@
         (throw (js/Error. (str "client runtime digest mismatch: " from))))
       (fs/mkdirSync (path/dirname (str out-dir "/" to)) #js {:recursive true})
       (fs/writeFileSync (str out-dir "/" to) body))))
+
+(copy! "app/vendor/dds.css" (str out-dir "/dds.css"))
 
 (def document (resolve (symbol (str (get-in site [:page :ns])) (str (get-in site [:page :fn])))))
 
