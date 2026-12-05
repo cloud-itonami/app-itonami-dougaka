@@ -6,17 +6,17 @@
 
 1 repo = 1 スライス（JUN-116）。中身は mihari / dandori と同じ形：
 
-- `aiueos/dougaka_core.cljk` — 判断コア guest（pure、`:effects #{}`）。
+- `aiueos/dougaka_core.cljc` — 判断コア guest（pure、`:effects #{}`）。
   aspect/dims と scene 数・尺・shot の gate だけを持つ。i64 のみ。
-- `src/dougaka/core.cljk` — adapter。guest と同名・同結果の判定 + 計画モデル
+- `src/dougaka/core.cljc` — adapter。guest と同名・同結果の判定 + 計画モデル
   （validate / build-plan / ffmpeg argv）。ブラウザと kbb の両方で走る。
-- `src/dougaka/ingest.cljk` / `export.cljk` — timeline JSON の取り込みと
+- `src/dougaka/ingest.cljc` / `export.cljc` — timeline JSON の取り込みと
   計画 JSON・ffmpeg 台本・要約の書き出し。純関数。
-- `src/dougaka/view.cljk` + `site/app.cljk` — 純 hiccup と Re-frame/Reagent。
+- `src/dougaka/view.cljc` + `site/app.cljc` — 純 hiccup と Re-frame/Reagent。
   SSR とブラウザが同じ関数を描く（ADR-0052）。
-- `site/site.edn` + `site/dougaka/page.cljk` — 公開物の宣言と殻。
+- `site/site.edn` + `site/dougaka/page.cljc` — 公開物の宣言と殻。
   生成器（network-awai/cloud-itonami）が読む。
-- `bin/dougaka-mcp` + `src/dougaka/mcp.cljk` — timeline 用の純粋な stdio MCP。
+- `bin/dougaka-mcp` + `src/dougaka/mcp.cljc` — timeline 用の純粋な stdio MCP。
 - `site/studio-*.js` — ブラウザの制作 UI。canonical broker の固定 commit を
   `site/site.edn` で pin し、生成サービスへの操作を一件ずつ承認する。
 - `bin/dougaka-generation-mcp.mjs` — 別の、効果を持つ生成 MCP。tool 承認と

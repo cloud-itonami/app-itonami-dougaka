@@ -26,10 +26,10 @@
            {:from "site/studio-consent.js" :to "studio-consent.js"}
            {:from "site/studio-host.js" :to "studio-host.js"}
            {:from "site/studio.css" :to "studio.css"}]
- :external [{:repo "kotoba-lang/kotoba" :sha "c5cf31d9cf94c306cf1c5b34977f87a9f4df637d"
-             :from "lib/kotoba.text/src/kotoba/lang/text.cljk" :to "kotoba/lang/text.cljs"}]
- :sources [{:from "src/dougaka/core.cljk" :to "dougaka/core.cljs"}
-           {:from "src/dougaka/ingest.cljk" :to "dougaka/ingest.cljs"}
-           {:from "src/dougaka/export.cljk" :to "dougaka/export.cljs"}
-           {:from "src/dougaka/view.cljk" :to "dougaka/view.cljs"}
-           {:from "site/app.cljk" :to "app.cljs"}]}
+ :external [{:repo "kotoba-lang/text" :sha "bc551a3ecc68e551ba1dd2fcb22d5f1b8dd7805d"
+             :from "src/kotoba/lang/text.cljk" :to "kotoba/lang/text.cljs"}]
+ :sources [{:from "src/dougaka/core.cljc" :to "dougaka/core.cljs"}
+           {:from "src/dougaka/ingest.cljc" :to "dougaka/ingest.cljs"}
+           {:from "src/dougaka/export.cljc" :to "dougaka/export.cljs"}
+           {:from "src/dougaka/view.cljc" :to "dougaka/view.cljs"}
+           {:from "site/app.cljc" :to "app.cljs"}]}

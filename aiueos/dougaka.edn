@@ -1,6 +1,6 @@
 ;; dougaka 動画組み立て dapp — aiueos アプリ記述子（形は dandori の
 ;; aiueos/dandori.edn に準拠）。
-;; 実装の正本: dougaka_core.cljk / docs/aiueos-dapp.md。
+;; 実装の正本: dougaka_core.cljc / docs/aiueos-dapp.md。
 ;;
 ;; 判断コア guest（:effects #{}）を指す。imports は無し —— aspect/dims と
 ;; scene 数・尺・shot の gate は計算だけで、I/O（取り込み・保存・同期）は
@@ -9,7 +9,7 @@
 {:aiueos/component :app/dougaka
  :aiueos/kind :app
  :aiueos/trust :untrusted
- :aiueos/source "dougaka_core.cljk"
+ :aiueos/source "dougaka_core.cljc"
  :aiueos/wasm "dougaka_core.wasm"
  :aiueos/entry "main"
  :aiueos/args []
