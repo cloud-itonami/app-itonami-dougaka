@@ -26,7 +26,6 @@
            [:meta {:name "color-scheme" :content "dark"}]
            [:meta {:name "description" :content site-description}]
            [:title site-title]
-           [:link {:rel "stylesheet" :href "./dds.css"}]
            [:link {:rel "stylesheet" :href "./studio.css"}]
            [:link {:rel "stylesheet" :href "./kotoba-client-consent.css"}]
            [:script {:type "module" :src "./studio-host.js"}]

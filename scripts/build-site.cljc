@@ -68,8 +68,6 @@
       (fs/mkdirSync (path/dirname (str out-dir "/" to)) #js {:recursive true})
       (fs/writeFileSync (str out-dir "/" to) body))))
 
-(copy! "app/vendor/dds.css" (str out-dir "/dds.css"))
-
 (def document (resolve (symbol (str (get-in site [:page :ns])) (str (get-in site [:page :fn])))))
 
 (def html

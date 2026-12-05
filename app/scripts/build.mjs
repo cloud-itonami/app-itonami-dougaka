@@ -1,8 +1,7 @@
 // Static build: dist/ is the whole dougaka Studio UI for the Tauri v3 shell.
 // The existing Studio and timeline UI sources are copied verbatim.
 // The root pnpm toolchain bundles the TypeScript Semantic Studio entry.
-// The pinned client runtime, the
-// pinned kotoba.lang.text source and the DADS stylesheet come from
+// The pinned client runtime and kotoba.lang.text source come from
 // app/vendor/ (sha-verified against vendor/PINS.json, which records the
 // site/site.edn pins). The shell (src/index.html) mirrors site/dougaka/
 // page.cljc: same mount ids, same script order, same CSP — the web site
@@ -63,7 +62,6 @@ export async function build(appRoot = fileURLToPath(new URL("../", import.meta.u
 
   // Copy the pinned runtime and text source.
   await copy(resolve(appRoot, "vendor/kotoba-client-runtime.js"), join(out, "kotoba-client-runtime.js"));
-  await copy(resolve(appRoot, "vendor/dds.css"), join(out, "dds.css"));
   await copy(resolve(appRoot, "vendor/kotoba-client-consent.css"), join(out, "kotoba-client-consent.css"));
   await copy(resolve(appRoot, "vendor/kotoba/lang/text.cljs"), join(out, "kotoba/lang/text.cljs"));
 
@@ -87,7 +85,7 @@ export async function build(appRoot = fileURLToPath(new URL("../", import.meta.u
   if (bad.length) throw new Error(`external or absolute reference: ${JSON.stringify(bad)}`);
   await writeFile(join(out, "index.html"), index);
 
-  const names = ["index.html", "dds.css", "studio.css", "kotoba-client-consent.css", "studio-host.js", "semantic-studio.js", "studio-consent.js", "studio-contract.js", "studio-core.js", "studio-local.js", "kotoba-client-runtime.js", "kotoba/lang/text.cljs", "dougaka/core.cljs", "dougaka/ingest.cljs", "dougaka/export.cljs", "dougaka/view.cljs", "app.cljs", ...vendor.map((v) => `vendor/${v}`)];
+  const names = ["index.html", "studio.css", "kotoba-client-consent.css", "studio-host.js", "semantic-studio.js", "studio-consent.js", "studio-contract.js", "studio-core.js", "studio-local.js", "kotoba-client-runtime.js", "kotoba/lang/text.cljs", "dougaka/core.cljs", "dougaka/ingest.cljs", "dougaka/export.cljs", "dougaka/view.cljs", "app.cljs", ...vendor.map((v) => `vendor/${v}`)];
   const files = {};
   for (const name of names) {
     if (!existsSync(join(out, name))) throw new Error(`dist is missing ${name}`);
