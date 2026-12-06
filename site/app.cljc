@@ -20,6 +20,22 @@
 
 (def storage-key "itonami.dougaka.v1")
 
+(defn- detect-locale []
+  (try
+    (let [langs (when (exists? js/navigator)
+                  (let [ls (.-languages js/navigator)
+                        l (.-language js/navigator)]
+                    (concat (when ls (array-seq ls)) (when l [l]))))]
+      (or (some (fn [raw]
+                  (let [tag (-> (str raw) (.trim) (.toLowerCase) (.replace "_" "-"))]
+                    (cond
+                      (or (= tag "ja") (.startsWith tag "ja-")) :ja
+                      (or (= tag "en") (.startsWith tag "en-")) :en
+                      :else nil)))
+                langs)
+          :en))
+    (catch :default _ :en)))
+
 ;; ───────── effects / coeffects ─────────
 
 (rf/reg-cofx
@@ -56,9 +72,11 @@
  (fn [{stored :stored} _]
    (let [saved (when (map? stored) stored)]
      {:db (merge view/initial-model
+                 {:locale (detect-locale)}
                  (when (:import saved) {:import (:import saved)})
                  (when (:plan saved) {:plan (:plan saved)}))})))
 
+(rf/reg-event-db :app/locale (fn [m [_ locale]] (assoc m :locale locale)))
 (rf/reg-event-db :import/text (fn [m [_ v]] (assoc-in m [:import :text] v)))
 (rf/reg-event-db :import/aspect (fn [m [_ v]] (assoc-in m [:import :aspect] v)))
 
@@ -67,8 +85,11 @@
  (fn [{m :db} _]
    (let [text (get-in m [:import :text])
          aspect (get-in m [:import :aspect])
+         parse-err (if (= (:locale m) :en)
+                     "parse-failed: not valid JSON"
+                     "parse-failed: JSON ではありません")
          {:keys [timeline error]} (try (ingest/ingest text)
-                                       (catch :default _ {:error "parse-failed: JSON ではありません"}))]
+                                       (catch :default _ {:error parse-err}))]
      (if error
        {:db (-> m
                 (assoc-in [:import :error] error)
@@ -109,8 +130,8 @@
 
 (rf/reg-event-fx
  :clear/run
- (fn [_ _]
-   {:db view/initial-model
+ (fn [{m :db} _]
+   {:db (assoc view/initial-model :locale (:locale m))
     :dougaka/persist nil}))
 
 ;; ───────── subscription と描画 ─────────
@@ -130,4 +151,7 @@
     (view/main model {:h handlers})))
 
 (rf/dispatch-sync [:app/init])
+(when (exists? js/window)
+  (.addEventListener js/window "languagechange"
+                     (fn [_] (rf/dispatch [:app/locale (detect-locale)]))))
 (rdom/render [root] (.getElementById js/document "app"))

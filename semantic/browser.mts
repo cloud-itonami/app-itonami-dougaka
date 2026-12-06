@@ -1,3 +1,5 @@
+import { detectSemanticLocale, getSemanticMessages, localizedDisabledReason } from "./i18n.ts";
+import type { SemanticLocale } from "./i18n.ts";
 import { createStudioSession, operations } from "./session.mts";
 import type { ActionOutcome, Actor, ConfirmationCard, Operation } from "./session.mts";
 import { renderConfirmation, renderProjectPage, renderStudioPanel } from "./view.mts";
@@ -11,24 +13,13 @@ function createNode(document: Document, node: ViewNode): Node {
   return element;
 }
 
-const rejectionMessages: Record<Extract<ActionOutcome, { status: "rejected" }>["code"], string> = {
-  UNKNOWN_OPERATION: "この操作は利用できません。",
-  INVALID_ACTOR_KIND: "操作する主体の種別を確認してください。",
-  INVALID_ACTOR_ID: "操作する主体の ID を確認してください。",
-  TARGET_OBJECT_MISMATCH: "操作の対象が一致しません。",
-  INVALID_PARAMETERS: "入力内容を確認してください。",
-  PROJECT_EXISTS: "このプロジェクト ID は使用されています。",
-  PROJECT_NOT_FOUND: "プロジェクトが見つかりません。",
-  PUBLICATION_ALREADY_REQUESTED: "このプロジェクトの公開はすでに依頼されています。",
-  UNKNOWN_CONFIRMATION: "確認をやり直してください。",
-  HUMAN_APPROVAL_REQUIRED: "公開依頼には人による確認が必要です。",
-};
-
-export function mountSemanticStudio(anchor: HTMLElement) {
+export function mountSemanticStudio(anchor: HTMLElement, initialLocale?: SemanticLocale) {
   const document = anchor.ownerDocument;
+  const view = document.defaultView;
+  let locale: SemanticLocale = initialLocale ?? detectSemanticLocale(view?.navigator, document);
   const actor: Actor = { kind: "human", id: "studio-browser" };
   const session = createStudioSession();
-  const panel = createNode(document, renderStudioPanel()) as HTMLElement;
+  const panel = createNode(document, renderStudioPanel(locale)) as HTMLElement;
   const list = panel.querySelector<HTMLElement>("[data-projects]")!;
   const message = panel.querySelector<HTMLElement>("[data-action-status]")!;
   const alert = panel.querySelector<HTMLElement>('[role="alert"]')!;
@@ -46,12 +37,50 @@ export function mountSemanticStudio(anchor: HTMLElement) {
   const skip = document.createElement("a");
   skip.className = "studio-semantic-skip";
   skip.href = "#dougaka-semantic-studio";
-  skip.textContent = "動画プロジェクトへ移動";
+  skip.textContent = getSemanticMessages(locale).skipLink;
   anchor.parentElement?.prepend(skip);
+
+  function syncStaticLabels() {
+    const msg = getSemanticMessages(locale);
+    skip.textContent = msg.skipLink;
+    const heading = panel.querySelector(":scope > h2");
+    if (heading) heading.textContent = msg.heading;
+    const subtitle = panel.querySelector(":scope > p.studio-semantic-muted");
+    if (subtitle) subtitle.textContent = msg.subtitle;
+    for (const fieldset of panel.querySelectorAll<HTMLFieldSetElement>("[data-action]")) {
+      const op = fieldset.dataset.action as Operation;
+      const contract = operations[op];
+      if (!contract) continue;
+      const legend = fieldset.querySelector("legend");
+      if (legend) legend.textContent = msg.actionLabels[op] ?? contract.label;
+      for (const parameter of contract.parameters) {
+        const id = `${op.replaceAll(".", "-")}-${parameter.name}`;
+        const labelEl = fieldset.querySelector(`label[for="${id}"]`);
+        if (labelEl) labelEl.textContent = msg.paramLabels[parameter.name] ?? parameter.label;
+        if (parameter.options.length) {
+          const select = fieldset.querySelector<HTMLSelectElement>(`select[id="${id}"]`);
+          if (select) {
+            const emptyOpt = select.querySelector('option[value=""]');
+            if (emptyOpt) emptyOpt.textContent = msg.selectPlaceholder;
+            for (const optDef of parameter.options) {
+              const opt = select.querySelector(`option[value="${optDef.value}"]`);
+              if (opt) opt.textContent = msg.visibilityLabels[optDef.value] ?? optDef.label;
+            }
+          }
+        }
+      }
+      const submitBtn = fieldset.querySelector<HTMLButtonElement>("[data-submit]");
+      if (submitBtn) {
+        submitBtn.textContent = contract.confirmMode === "card"
+          ? msg.confirmPublishButton
+          : (msg.actionLabels[op] ?? contract.label);
+      }
+    }
+  }
 
   function updateScreen() {
     const state = session.screen(cursors.at(-1));
-    list.replaceChildren(createNode(document, renderProjectPage(state, cursors.length > 1)));
+    list.replaceChildren(createNode(document, renderProjectPage(state, cursors.length > 1, locale)));
     const draftIds = state.data.projects.filter((project) => project.status === "draft").map((project) => project.projectId);
     projectSuggestions.replaceChildren(...draftIds.map((id) => {
       const opt = document.createElement("option");
@@ -73,28 +102,29 @@ export function mountSemanticStudio(anchor: HTMLElement) {
       const disabled = state.disabledOps.find(({ op }) => op === fieldset.dataset.action);
       const reason = fieldset.querySelector<HTMLElement>("[data-disabled-reason]")!;
       fieldset.disabled = Boolean(disabled);
-      reason.textContent = disabled?.disabledReason ?? "";
+      reason.textContent = disabled ? localizedDisabledReason(disabled.disabledReason, locale) : "";
       reason.hidden = !disabled;
     }
   }
 
   function announce(outcome: ActionOutcome, applied: string) {
+    const msg = getSemanticMessages(locale);
     alert.hidden = outcome.status !== "rejected";
-    alert.textContent = outcome.status === "rejected" ? rejectionMessages[outcome.code] : "";
+    alert.textContent = outcome.status === "rejected" ? msg.rejections[outcome.code] : "";
     message.textContent = outcome.status === "applied" ? applied :
-      outcome.status === "cancelled" ? "公開依頼を取り消しました。" : "";
+      outcome.status === "cancelled" ? msg.cancelledPublish : "";
     if (outcome.status === "rejected") alert.focus();
   }
 
   function showConfirmation(card: ConfirmationCard, trigger: HTMLElement | null) {
     confirming = true;
-    const dialog = createNode(document, renderConfirmation(card)) as HTMLDialogElement;
+    const dialog = createNode(document, renderConfirmation(card, locale)) as HTMLDialogElement;
     const finish = (decision: "approve" | "cancel") => {
       dialog.remove();
       confirming = false;
       const outcome = session.resolveConfirmation(card.id, decision, actor);
       updateScreen();
-      announce(outcome, "公開依頼をこのタブに記録しました。");
+      announce(outcome, getSemanticMessages(locale).appliedPublish);
       if (outcome.status === "applied") message.focus();
       else if (outcome.status === "cancelled") {
         if (trigger && !trigger.closest("fieldset")?.disabled) trigger.focus();
@@ -159,9 +189,18 @@ export function mountSemanticStudio(anchor: HTMLElement) {
         }
       }
       updateScreen();
-      announce(outcome, op === "dougaka.project.create" ? "プロジェクトを作成しました。" : "生成依頼をこのタブに記録しました。");
+      const msg = getSemanticMessages(locale);
+      announce(outcome, op === "dougaka.project.create" ? msg.appliedCreate : msg.appliedGenerate);
     });
   }
+
+  view?.addEventListener("languagechange", () => {
+    const next = detectSemanticLocale(view.navigator, document);
+    if (next === locale) return;
+    locale = next;
+    syncStaticLabels();
+    updateScreen();
+  });
 
   message.tabIndex = -1;
   updateScreen();

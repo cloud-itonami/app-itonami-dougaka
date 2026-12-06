@@ -7,7 +7,7 @@
   "description": "dougaka Studio — Itonami の画像・動画・音声制作 dapp (Tauri v3 / Awai Android)",
   "itonami": {
     "id": "network.itonami.dougaka",
-    "title": "dougaka Studio — Itonami メディア制作",
+    "title": "Dougaka Studio",
     "source": "app-itonami-dougaka"
   },
   "scripts": {

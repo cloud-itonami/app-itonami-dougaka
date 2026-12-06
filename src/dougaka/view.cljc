@@ -18,7 +18,53 @@
 (def initial-model
   {:import {:text "" :aspect "portrait" :error nil}
    :plan nil
-   :report nil})
+   :report nil
+   :locale :ja})
+
+(def ^:private messages
+  {:ja {:title "dougaka — 動画組み立てプラン"
+        :lead-1 "timeline の JSON から ffmpeg の組み立て計画（segments / 解像度 / 台本）を作る。"
+        :lead-2 "ブラウザの中だけで動き、入力は送信されない（外部リクエストはゼロ）。mp4 のエンコードはしない。"
+        :step-1 "1. timeline を貼る"
+        :timeline-help "scenes / assets / lines を持つ JSON。本家 dougaka の render 入力と同形。"
+        :aspect-label "アスペクト"
+        :aspect-portrait "縦 9:16（720x1280）"
+        :aspect-landscape "横 16:9（1280x720）"
+        :build-plan "計画を作る"
+        :load-sample "サンプルを入れる"
+        :step-2 "2. 検証"
+        :validation-ok "検証 OK。足りない scene frame はありません。"
+        :step-3 "3. 計画"
+        :silent "（無音）"
+        :script-heading "ffmpeg 台本（表示用）"
+        :save-plan "計画 JSON を保存"
+        :save-script "台本 .sh を保存"
+        :clear "消去する"
+        :footer-1 "計画はこのブラウザの中だけで作る。localStorage にだけ残り、「消去する」で消える。"
+        :footer-2 "本家 dougaka（動画生成・mp4 エンコード）とは違い、生成 AI・B2・Kotobase への接続はない。"}
+   :en {:title "dougaka — Video assembly plan"
+        :lead-1 "Build an ffmpeg assembly plan (segments / resolution / script) from timeline JSON. "
+        :lead-2 "Runs entirely in this browser; nothing is sent externally (zero network requests). Does not encode mp4."
+        :step-1 "1. Paste timeline"
+        :timeline-help "JSON with scenes / assets / lines matching the dougaka render input schema."
+        :aspect-label "Aspect ratio"
+        :aspect-portrait "Portrait 9:16 (720x1280)"
+        :aspect-landscape "Landscape 16:9 (1280x720)"
+        :build-plan "Build plan"
+        :load-sample "Load sample"
+        :step-2 "2. Validation"
+        :validation-ok "Validation OK. No missing scene frames."
+        :step-3 "3. Plan"
+        :silent "(silent)"
+        :script-heading "ffmpeg script (preview)"
+        :save-plan "Save plan JSON"
+        :save-script "Save script .sh"
+        :clear "Clear"
+        :footer-1 "Plans are built locally in this browser, stored only in localStorage, and removed with Clear. "
+        :footer-2 "Unlike full dougaka rendering, there is no generative AI, B2, or Kotobase connection here."}})
+
+(defn- locale-copy [locale]
+  (get messages (if (= locale :en) :en :ja)))
 
 (defn- with-handler [m k f] (if f (assoc m k f) m))
 
@@ -52,7 +98,7 @@
 (defn- notice [tone text]
   [:p {:class "dougaka-notice" :data-tone tone :role (if (= tone "error") "alert" "status")} text])
 
-(defn- plan-table [plan]
+(defn- plan-table [plan copy]
   [:div {:class "dougaka-table"}
    [:table
     [:thead [:tr [:th {:scope "col"} "scene"] [:th {:scope "col"} "frame"] [:th {:scope "col"} "voice / text"]]]
@@ -63,8 +109,8 @@
               [:td [:code (get s "frame-blob-key")]]
               [:td (let [vs (get s "voice-blob-keys") ts (get s "texts")]
                      (if (seq vs)
-                       (text/join ", " (map (fn [v t] (str v (when (seq t) (str "「" t "」")))) vs ts))
-                       "（無音）"))]])
+                       (text/join ", " (map (fn [v t] (str v (when (seq t) (str " \"" t "\"")))) vs ts))
+                       (:silent copy)))]])
            (get plan "segments")))]])
 
 (defn main
@@ -72,48 +118,49 @@
   ([model] (main model {}))
   ([model handlers]
    (let [h (or (:h handlers) (fn [_ _] nil))
+         copy (locale-copy (:locale model))
          import (:import model)
          plan (:plan model)
          report (:report model)]
      [:div {:class "dougaka"}
       [:div {:class "dougaka-header"}
-       [:h2 "dougaka — 動画組み立てプラン"]
+       [:h2 (:title copy)]
        [:p {:class "dougaka-lead"}
-        "timeline の JSON から ffmpeg の組み立て計画（segments / 解像度 / 台本）を作る。"
-        "ブラウザの中だけで動き、入力は送信されない（外部リクエストはゼロ）。mp4 のエンコードはしない。"]]
+        (:lead-1 copy)
+        (:lead-2 copy)]]
       [:section {:class "dougaka-panel"}
-       [:h2 "1. timeline を貼る"]
+       [:h2 (:step-1 copy)]
        (field "dougaka-text" "timeline JSON"
               (text-area h [:import/text] (:text import) {:id "dougaka-text"})
-              "scenes / assets / lines を持つ JSON。本家 dougaka の render 入力と同形。")
-       (field "dougaka-aspect" "アスペクト"
+              (:timeline-help copy))
+       (field "dougaka-aspect" (:aspect-label copy)
               (select-el h [:import/aspect] (:aspect import)
-                         [["portrait" "縦 9:16（720x1280）"] ["landscape" "横 16:9（1280x720）"]] {}))
+                         [["portrait" (:aspect-portrait copy)] ["landscape" (:aspect-landscape copy)]] {}))
        [:div {:class "dougaka-row"}
-        (btn h [:import/run] "計画を作る" {:type "primary"})
-        (btn h [:import/sample] "サンプルを入れる" {})]
+        (btn h [:import/run] (:build-plan copy) {:type "primary"})
+        (btn h [:import/sample] (:load-sample copy) {})]
        (when-let [e (:error import)] (notice "error" e))]
       (when report
         [:section {:class "dougaka-panel"}
-         [:h2 "2. 検証"]
+         [:h2 (:step-2 copy)]
          (if (seq (:errors report))
            (into [:ul {:class "dougaka-errors"}]
                  (map (fn [e] [:li [:code e]]) (:errors report)))
-           (notice "ok" "検証 OK。足りない scene frame はありません。"))])
+           (notice "ok" (:validation-ok copy)))])
       (when plan
         [:section {:class "dougaka-panel"}
-         [:h2 "3. 計画"]
+         [:h2 (:step-3 copy)]
          [:dl {:class "dougaka-facts"}
           [:dt "video-id"] [:dd [:code (get plan "video-id")]]
           [:dt "aspect"] [:dd (str (get plan "aspect") " " (get plan "width") "x" (get plan "height") " @" (get plan "fps") "fps")]
           [:dt "segments"] [:dd (str (get plan "segment-count"))]]
-         (plan-table plan)
-         [:h3 "ffmpeg 台本（表示用）"]
+         (plan-table plan copy)
+         [:h3 (:script-heading copy)]
          [:pre {:class "dougaka-pre"} (export/ffmpeg-script plan)]
          [:div {:class "dougaka-row"}
-          (btn h [:export/plan] "計画 JSON を保存" {})
-          (btn h [:export/script] "台本 .sh を保存" {})
-          (btn h [:clear/run] "消去する" {})]])
+          (btn h [:export/plan] (:save-plan copy) {})
+          (btn h [:export/script] (:save-script copy) {})
+          (btn h [:clear/run] (:clear copy) {})]])
       [:footer {:class "dougaka-footer"}
-       [:p "計画はこのブラウザの中だけで作る。localStorage にだけ残り、「消去する」で消える。"
-        "本家 dougaka（動画生成・mp4 エンコード）とは違い、生成 AI・B2・Kotobase への接続はない。"]]])))
+       [:p (:footer-1 copy)
+        (:footer-2 copy)]]])))

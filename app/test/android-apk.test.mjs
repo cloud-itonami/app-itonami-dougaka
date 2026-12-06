@@ -36,6 +36,8 @@ function buildWithLibrary(t, { args, abi, variant, bytes, manifestConfigChanges 
     "src-tauri/tauri.conf.json",
     "android/MainActivity.kt",
     "android/themes.xml",
+    "android/strings.xml",
+    "android/strings-ja.xml",
     "scripts/android-apk.sh",
     "scripts/verify-apk-library.mjs",
   ]) {
@@ -83,6 +85,8 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
     mainActivity: readFileSync(join(app, `${genMain}/java/network/itonami/dougaka/MainActivity.kt`), "utf8"),
     themesDay: readFileSync(join(app, `${genMain}/res/values/themes.xml`), "utf8"),
     themesNight: readFileSync(join(app, `${genMain}/res/values-night/themes.xml`), "utf8"),
+    stringsDefault: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values/strings.xml`), "utf8") : "",
+    stringsJa: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values-ja/strings.xml`), "utf8") : "",
   };
 }
 
@@ -186,4 +190,14 @@ test("dark-surface Android config aligns with studio.css background and awai-sys
   assert.ok(xml.includes(`#FF${hex}`), `themes.xml uses #FF${hex}`);
   assert.ok(kt.includes("isAppearanceLightStatusBars = false"), "dark surface enforces light status-bar icons");
   assert.ok(xml.includes('<item name="android:windowLightStatusBar">false</item>'), "dark theme enforces light status-bar icons");
+});
+
+test("build:android installs English default and Japanese overlay strings.xml resources", (t) => {
+  const result = buildWithLibrary(t, {
+    args: ["aarch64", "release"], abi: "arm64-v8a", variant: "release", bytes: elf64(183),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stringsDefault.includes('<string name="app_name">Dougaka Studio</string>'));
+  assert.ok(!/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(result.stringsDefault), "default Android strings.xml must not contain Japanese");
+  assert.ok(result.stringsJa.includes('Itonami メディア制作'), "values-ja/strings.xml carries localized Japanese title");
 });

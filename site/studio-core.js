@@ -1,4 +1,6 @@
 // Pure request decisions shared by the browser studio and its tests.
+import { bcp47Tag, getStudioMessages } from './studio-i18n.js';
+
 export const modes = Object.freeze({
   image: { type: 'image', catalog: 'image', label: '画像' },
   video: { type: 'video', catalog: 'video', label: '動画' },
@@ -20,17 +22,18 @@ export function modelsFor(catalog, mode) {
     .map(model => ({ id: modelId(model), status: modelStatus(model) || 'unverified' }));
 }
 
-export function buildGenerationRequest({ mode, prompt, model, seconds = 4, aspect = '16:9', seed = 0 }) {
+export function buildGenerationRequest({ mode, prompt, model, seconds = 4, aspect = '16:9', seed = 0, locale = 'ja' }) {
+  const err = getStudioMessages(locale).validationErrors;
   const text = clean(prompt);
   const id = clean(model);
-  if (!modes[mode]) throw new Error('未対応の生成種別です');
-  if (!text || text.length > 12000) throw new Error('プロンプトを 1〜12000 文字で入力してください');
+  if (!modes[mode]) throw new Error(err.unsupportedMode);
+  if (!text || text.length > 12000) throw new Error(err.invalidPrompt);
   if (!id || id.length > 128 || !/^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/.test(id)
-      || id.split('/').some(part => part === '.' || part === '..')) throw new Error('モデルを選択してください');
-  if (!Number.isInteger(Number(seed)) || Number(seed) < 0 || Number(seed) > 2147483647) throw new Error('seed は 0〜2147483647 の整数です');
+      || id.split('/').some(part => part === '.' || part === '..')) throw new Error(err.invalidModel);
+  if (!Number.isInteger(Number(seed)) || Number(seed) < 0 || Number(seed) > 2147483647) throw new Error(err.invalidSeed);
   const n = Number(seconds);
-  if (!Number.isFinite(n) || n < 1 || n > 120) throw new Error('長さは 1〜120 秒で指定してください');
-  if (!['16:9', '9:16', '1:1'].includes(aspect)) throw new Error('画面比を選択してください');
+  if (!Number.isFinite(n) || n < 1 || n > 120) throw new Error(err.invalidSeconds);
+  if (!['16:9', '9:16', '1:1'].includes(aspect)) throw new Error(err.invalidAspect);
   switch (mode) {
     case 'image': return { type: 'image', model: id, input: { prompt: text },
       params: { model: id, width: aspect === '9:16' ? 736 : aspect === '1:1' ? 1024 : 1280,
@@ -38,11 +41,11 @@ export function buildGenerationRequest({ mode, prompt, model, seconds = 4, aspec
     case 'video': {
       // The measured Murakumo contract accepts 8n+1 frames, up to 121.
       // A longer clip needs multiple jobs and editing, so do not imply it fits.
-      if (n > 5) throw new Error('動画は 1 ジョブ 5 秒までです');
+      if (n > 5) throw new Error(err.videoTooLong);
       const frames = Math.max(9, Math.min(121, 1 + 8 * Math.round((Math.ceil(24 * n) - 1) / 8)));
       return { type: 'video', model: id, input: { prompt: text }, params: { frames, seed: Number(seed) } };
     }
-    case 'voice': return { type: 'voice', model: id, input: { text }, params: { locale: 'ja-JP' } };
+    case 'voice': return { type: 'voice', model: id, input: { text }, params: { locale: bcp47Tag(locale) } };
     case 'music':
     case 'sfx': return { type: 'sound', model: id, input: { prompt: text },
       params: { sound_kind: mode, duration_ms: Math.round(n * 1000), seed: Number(seed), loop: mode === 'music' } };
@@ -77,18 +80,9 @@ export function artifactMediaInfo(mode, contentType = '') {
   return { mime: 'audio/wav', ext: 'wav' };
 }
 
-const JOB_STATUS_LABELS = Object.freeze({
-  submitted: '送信済み',
-  queued: '待機中',
-  running: '生成中',
-  processing: '生成中',
-  done: '完了',
-  failed: '失敗',
-  cancelled: '中止済み',
-  canceled: '中止済み',
-});
-
-export function jobStatusLabel(status) {
+export function jobStatusLabel(status, locale = 'ja') {
+  const labels = getStudioMessages(locale).jobStatuses;
   const key = clean(status).toLowerCase();
-  return Object.hasOwn(JOB_STATUS_LABELS, key) ? JOB_STATUS_LABELS[key] : (clean(status) || '不明');
+  if (key && key !== 'unknown' && Object.hasOwn(labels, key)) return labels[key];
+  return clean(status) || labels.unknown;
 }

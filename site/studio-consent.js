@@ -16,19 +16,21 @@
 //     out"). The modal open is deferred to the next task so the input
 //     pipeline drains first; the consent promise semantics are unchanged.
 
+import { noSendLine } from './studio-i18n.js';
+
 // One display line stating that even an approval transmits nothing.
-export const NO_SEND_LINE = '送信: なし（この端末内で完結します。許可しても送信しません）';
+export const NO_SEND_LINE = noSendLine('ja');
 
 /**
  * Rewrite the vendored consent scope dump for a browser-action consent:
  * drop the inert `Endpoint: <localOrigin>` line and put the no-send line in
  * its place. Network consents (any other endpoint) return byte-identical.
  */
-export function rewriteLocalConsentScopeText(text, localOrigin) {
+export function rewriteLocalConsentScopeText(text, localOrigin, locale = 'ja') {
   const lines = String(text).split('\n');
   const index = lines.indexOf(`Endpoint: ${localOrigin}`);
   if (index === -1) return text;
-  lines.splice(index, 1, NO_SEND_LINE);
+  lines.splice(index, 1, noSendLine(locale));
   return lines.join('\n');
 }
 
@@ -40,7 +42,7 @@ export function rewriteLocalConsentScopeText(text, localOrigin) {
  * working: the open only happens once, and a disconnected dialog keeps the
  * runtime's synchronous rejection path.
  */
-export function installConsentDisplayFix({ dialog, localOrigin }) {
+export function installConsentDisplayFix({ dialog, localOrigin, getLocale = () => 'ja' }) {
   if (!dialog || typeof dialog.showModal !== 'function') {
     throw new TypeError('a consent dialog element is required');
   }
@@ -49,7 +51,7 @@ export function installConsentDisplayFix({ dialog, localOrigin }) {
     const scope = typeof dialog.querySelector === 'function'
       ? dialog.querySelector('.kotoba-client-consent-scope')
       : null;
-    if (scope) scope.textContent = rewriteLocalConsentScopeText(scope.textContent ?? '', localOrigin);
+    if (scope) scope.textContent = rewriteLocalConsentScopeText(scope.textContent ?? '', localOrigin, getLocale());
     if (!dialog.isConnected) { open(); return; } // runtime's catch rejects this synchronously
     setTimeout(() => {
       if (!dialog.isConnected || dialog.open) return;

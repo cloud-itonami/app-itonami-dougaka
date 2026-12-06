@@ -67,9 +67,13 @@ if [ "$(grep -c 'name="__THEME__"' "$root/android/themes.xml")" != 1 ]; then
   echo "android/themes.xml must contain a single '__THEME__' placeholder" >&2
   exit 1
 fi
-mkdir -p "$(dirname "$themes_day")" "$(dirname "$themes_night")"
+mkdir -p "$(dirname "$themes_day")" "$(dirname "$themes_night")" "$gen/res/values-ja"
 sed "s/__THEME__/$theme_name/g" "$root/android/themes.xml" > "$themes_day"
 sed "s/__THEME__/$theme_name/g" "$root/android/themes.xml" > "$themes_night"
+# Apply committed localized Android string resources (en default + ja-JP overlay)
+# so en-US system locale never inherits Japanese launcher/activity labels.
+cp "$root/android/strings.xml" "$gen/res/values/strings.xml"
+cp "$root/android/strings-ja.xml" "$gen/res/values-ja/strings.xml"
 # AGP packages incrementally into the old APK and keeps the space of replaced entries; start from none.
 rm -rf "$root/src-tauri/gen/android/app/build/outputs/apk" "$root/src-tauri/gen/android/app/build/intermediates/apk"
 node_modules/.bin/tauri android build --apk --target "$target" --ci "$@"
