@@ -91,3 +91,12 @@ test("studio-host CSP assertion matches the descriptor network origins", async (
   const host = await readFile(join(appRoot, "dist/studio-host.js"), "utf8");
   assert.ok(host.includes("networkOrigins"), "host asserts network origins only");
 });
+
+test("dist carries dark surface metadata and 1280x800 compact landscape viewport CSS (DG1/DG2)", async () => {
+  const index = await readFile(join(appRoot, "dist/index.html"), "utf8");
+  const css = await readFile(join(appRoot, "dist/studio.css"), "utf8");
+  assert.ok(index.includes('<meta name="color-scheme" content="dark">'));
+  assert.ok(index.includes('<meta name="theme-color" content="#0c0d12">'));
+  assert.ok(css.includes("@media (min-width: 761px) and (max-height: 860px)"), "dist/studio.css includes compact landscape rule");
+  assert.ok(css.includes("padding-block-end:"), "dist/studio.css includes bottom scroll clearance");
+});

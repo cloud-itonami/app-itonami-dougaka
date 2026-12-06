@@ -30,6 +30,46 @@ npm run build
 if [ ! -d "$root/src-tauri/gen/android" ]; then
   node_modules/.bin/tauri android init --ci
 fi
+# Apply committed Android dark-surface MainActivity and themes (AWAI-4309 / item:806 DG1)
+# so light status/navigation bar icons are enforced on both fresh and incremental builds.
+pkg=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).identifier)' "$root/src-tauri/tauri.conf.json")
+if ! printf '%s\n' "$pkg" | grep -Eq '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'; then
+  echo "tauri.conf.json identifier '$pkg' is not a Java package name" >&2
+  exit 1
+fi
+gen="$root/src-tauri/gen/android/app/src/main"
+activity="$gen/java/$(printf '%s' "$pkg" | tr . /)/MainActivity.kt"
+manifest="$gen/AndroidManifest.xml"
+themes_day="$gen/res/values/themes.xml"
+themes_night="$gen/res/values-night/themes.xml"
+if [ ! -f "$activity" ]; then
+  echo "tauri android init wrote no $activity" >&2
+  exit 1
+fi
+if [ ! -f "$manifest" ] || ! grep -Eq 'android:configChanges="[^"]*uiMode' "$manifest"; then
+  echo "AndroidManifest.xml must declare uiMode in android:configChanges" >&2
+  exit 1
+fi
+if [ "$(grep -c '^package __PACKAGE__$' "$root/android/MainActivity.kt")" != 1 ]; then
+  echo "android/MainActivity.kt must contain a single 'package __PACKAGE__' line" >&2
+  exit 1
+fi
+sed "s/^package __PACKAGE__\$/package $pkg/" "$root/android/MainActivity.kt" > "$activity"
+theme_name=$(sed -n 's/.*<style name="\([^"]*\)".*/\1/p' "$themes_day" 2>/dev/null | head -n 1 || true)
+if [ -z "$theme_name" ]; then
+  theme_name="Theme.dougaka_app"
+fi
+if ! printf '%s\n' "$theme_name" | grep -Eq '^[A-Za-z0-9_.]+$'; then
+  echo "Unexpected Android theme name: $theme_name" >&2
+  exit 1
+fi
+if [ "$(grep -c 'name="__THEME__"' "$root/android/themes.xml")" != 1 ]; then
+  echo "android/themes.xml must contain a single '__THEME__' placeholder" >&2
+  exit 1
+fi
+mkdir -p "$(dirname "$themes_day")" "$(dirname "$themes_night")"
+sed "s/__THEME__/$theme_name/g" "$root/android/themes.xml" > "$themes_day"
+sed "s/__THEME__/$theme_name/g" "$root/android/themes.xml" > "$themes_night"
 # AGP packages incrementally into the old APK and keeps the space of replaced entries; start from none.
 rm -rf "$root/src-tauri/gen/android/app/build/outputs/apk" "$root/src-tauri/gen/android/app/build/intermediates/apk"
 node_modules/.bin/tauri android build --apk --target "$target" --ci "$@"

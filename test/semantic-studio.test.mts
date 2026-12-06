@@ -140,6 +140,7 @@ test("Maker metadata drives labeled pure nodes and keeps project titles as text"
   const nodes = [renderProjectPage(session.screen(), false), renderConfirmation(pending.card)].flatMap(allNodes);
   assert.ok(nodes.some((node) => "text" in node && node.text === untrustedTitle));
   assert.ok(nodes.some((node) => "tag" in node && node.tag === "dialog" && node.attrs["aria-labelledby"]));
+  assert.ok(nodes.every((node) => "text" in node || node.tag !== "h1"));
   assert.ok(nodes.every((node) => "text" in node || (node.tag !== "img" && !Object.hasOwn(node.attrs, "onerror"))));
 });
 

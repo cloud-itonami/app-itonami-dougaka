@@ -45,7 +45,8 @@
   (let [support-id (str id "-help")]
     [:div {:class "studio-control dougaka-field"}
      [:label {:for id} label]
-     (cond-> control support (assoc-in [1 :aria-describedby] support-id))
+     (cond-> (assoc-in control [1 :id] id)
+       support (assoc-in [1 :aria-describedby] support-id))
      (when support [:small {:id support-id} support])]))
 
 (defn- notice [tone text]
@@ -76,7 +77,7 @@
          report (:report model)]
      [:div {:class "dougaka"}
       [:div {:class "dougaka-header"}
-       [:h1 "dougaka — 動画組み立てプラン"]
+       [:h2 "dougaka — 動画組み立てプラン"]
        [:p {:class "dougaka-lead"}
         "timeline の JSON から ffmpeg の組み立て計画（segments / 解像度 / 台本）を作る。"
         "ブラウザの中だけで動き、入力は送信されない（外部リクエストはゼロ）。mp4 のエンコードはしない。"]]

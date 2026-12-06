@@ -12,7 +12,7 @@
   (str "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; "
        "media-src blob:; connect-src 'self' https://generation.murakumo.cloud; "
-       "base-uri 'none'; form-action 'none'"))
+       "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"))
 
 (defn document
   "完全な HTML 文書。site/site.edn の順番で固定した静的資材を読む。"
@@ -24,6 +24,7 @@
            [:meta {:http-equiv "Content-Security-Policy" :content content-security-policy}]
            [:meta {:name "viewport" :content "width=device-width, initial-scale=1, viewport-fit=cover"}]
            [:meta {:name "color-scheme" :content "dark"}]
+           [:meta {:name "theme-color" :content "#0c0d12"}]
            [:meta {:name "description" :content site-description}]
            [:title site-title]
            [:link {:rel "stylesheet" :href "./studio.css"}]

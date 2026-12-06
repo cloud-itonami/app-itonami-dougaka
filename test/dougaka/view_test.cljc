@@ -4,13 +4,17 @@
             [dougaka.view :as view]))
 
 (deftest initial-renders
-  (let [h (view/main view/initial-model)]
+  (let [h (view/main view/initial-model)
+        s (pr-str h)]
     (testing "hiccup ベクタ"
       (is (vector? h)))
     (testing "道具名が入る"
-      (is (some? (re-find #"dougaka" (pr-str h)))))
+      (is (some? (re-find #"dougaka" s))))
     (testing "送信しない旨が読める"
-      (is (some? (re-find #"送信" (pr-str h)))))))
+      (is (some? (re-find #"送信" s))))
+    (testing "アスペクト select に label と一致する id があり、重複 h1 を出さない"
+      (is (some? (re-find #":id \"dougaka-aspect\"" s)))
+      (is (nil? (re-find #"\[:h1 " s))))))
 
 (deftest plan-renders-segments
   (let [plan {"video-id" "v1" "aspect" "portrait" "width" 720 "height" 1280 "fps" 30
