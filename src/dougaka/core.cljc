@@ -113,7 +113,12 @@
          scenes (or (v tl :scenes "scenes") [])
          lines (or (v tl :lines "lines") [])
          assets (or (v tl :assets "assets") [])
-         aspect (or (:aspect opts) (aspect-of tl))
+         aspect (let [opt (:aspect opts)]
+                  (cond
+                    (number? opt) (if (or (= opt 0) (= opt 1)) opt (aspect-of tl))
+                    (some? opt) (let [code (aspect-code opt)]
+                                  (if (= -1 code) (aspect-of tl) code))
+                    :else (aspect-of tl)))
          [w h] (dims aspect)
          fps (long (or (v tl :fps "fps") 30))
          video-id (or (v tl :videoId :video-id :video_id "videoId" "video_id")

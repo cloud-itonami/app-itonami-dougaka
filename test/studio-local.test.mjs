@@ -21,7 +21,9 @@ test('local domains validate their Higgsfield management shapes', () => {
   assert.ok(validateLocal('brand-kit', { name: 'x', colors: ['red'] }).some(e => e.startsWith('bad-color')));
   assert.ok(validateLocal('canvas', { nodes: [{ id: 'a', kind: 'image' }], edges: [{ from: 'a', to: 'ghost' }] })
     .some(e => e.startsWith('dangling-edge')));
-  assert.ok(validateLocal('canvas', { nodes: 'nope', edges: [] }).some(e => e.startsWith('bad-nodes')));
+  const badNodes = validateLocal('canvas', { nodes: 'nope', edges: [] });
+  assert.ok(badNodes.some(e => e.startsWith('bad-nodes')));
+  assert.ok(!badNodes.includes('duplicate-node-id'));
   assert.ok(validateLocal('marketing', { copy: 'x'.repeat(4001) }).some(e => e.startsWith('copy-too-long')));
   assert.deepEqual(validateLocal('no-such-domain', {}), ['unknown-domain: no-such-domain']);
 });

@@ -57,6 +57,16 @@
     (is (= "landscape" (get plan "aspect")))
     (is (= 1280 (get plan "width")))))
 
+(deftest build-plan-accepts-string-aspect-option
+  (let [portrait (core/build-plan sample-timeline {:aspect "portrait"})
+        landscape (core/build-plan sample-timeline {:aspect "landscape"})]
+    (is (= "portrait" (get portrait "aspect")))
+    (is (= 720 (get portrait "width")))
+    (is (= 1280 (get portrait "height")))
+    (is (= "landscape" (get landscape "aspect")))
+    (is (= 1280 (get landscape "width")))
+    (is (= 720 (get landscape "height")))))
+
 (deftest guest-parity-gates
   (is (= 0 (core/aspect-code "portrait")))
   (is (= 1 (core/aspect-code "landscape")))

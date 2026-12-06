@@ -59,3 +59,36 @@ export function artifactDigest(job) {
   const hash = clean(record?.contentHash ?? record?.content_hash);
   return /^sha256:[0-9a-f]{64}$/i.test(hash) ? hash.slice(7).toLowerCase() : null;
 }
+
+const ARTIFACT_TYPES = Object.freeze({
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'video/mp4': 'mp4',
+  'audio/wav': 'wav',
+  'audio/flac': 'flac',
+  'audio/mpeg': 'mp3',
+});
+
+export function artifactMediaInfo(mode, contentType = '') {
+  const mime = clean(contentType).split(';')[0].trim().toLowerCase();
+  if (Object.hasOwn(ARTIFACT_TYPES, mime)) return { mime, ext: ARTIFACT_TYPES[mime] };
+  if (mode === 'image') return { mime: 'image/png', ext: 'png' };
+  if (mode === 'video') return { mime: 'video/mp4', ext: 'mp4' };
+  return { mime: 'audio/wav', ext: 'wav' };
+}
+
+const JOB_STATUS_LABELS = Object.freeze({
+  submitted: '送信済み',
+  queued: '待機中',
+  running: '生成中',
+  processing: '生成中',
+  done: '完了',
+  failed: '失敗',
+  cancelled: '中止済み',
+  canceled: '中止済み',
+});
+
+export function jobStatusLabel(status) {
+  const key = clean(status).toLowerCase();
+  return Object.hasOwn(JOB_STATUS_LABELS, key) ? JOB_STATUS_LABELS[key] : (clean(status) || '不明');
+}
