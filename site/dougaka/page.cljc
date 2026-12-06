@@ -24,6 +24,7 @@
            [:meta {:http-equiv "Content-Security-Policy" :content content-security-policy}]
            [:meta {:name "viewport" :content "width=device-width, initial-scale=1, viewport-fit=cover"}]
            [:meta {:name "color-scheme" :content "dark"}]
+           [:meta {:name "theme-color" :content "#0c0d12"}]
            [:meta {:name "description" :content site-description}]
            [:title site-title]
            [:link {:rel "stylesheet" :href "./studio.css"}]

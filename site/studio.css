@@ -1,7 +1,7 @@
 :root { color-scheme: dark; }
-body { background: #0c0d12; color: #f4f3f6; }
+body { margin: 0; background: #0c0d12; color: #f4f3f6; }
 #dougaka-studio { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
-.studio-shell { max-width: 1440px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) max(clamp(18px,4vw,56px), env(safe-area-inset-right)) max(52px, env(safe-area-inset-bottom)) max(clamp(18px,4vw,56px), env(safe-area-inset-left)); }
+.studio-shell { max-width: 1440px; margin: 0 auto; padding-block-start: max(28px, env(safe-area-inset-top)); padding-inline-end: max(clamp(18px,4vw,56px), env(safe-area-inset-right)); padding-block-end: max(64px, calc(env(safe-area-inset-bottom) + 32px)); padding-inline-start: max(clamp(18px,4vw,56px), env(safe-area-inset-left)); }
 .studio-header { display: flex; align-items: start; justify-content: space-between; gap: 22px; margin-bottom: 26px; }
 .studio-header h1 { font-size: clamp(2.4rem,5vw,4.6rem); line-height: .95; letter-spacing: -.055em; margin: 5px 0 13px; color: #fff; }
 .studio-header p { margin: 0; color: #b9b8c2; }
@@ -53,12 +53,39 @@ body { background: #0c0d12; color: #f4f3f6; }
 .studio-preview audio { width: 100%; margin-bottom: 12px; }
 .studio-download { display: inline-flex; align-items: center; min-block-size: 44px; border: 1px solid #9f83d5; border-radius: 8px; padding: 10px 14px; color: #e8d8ff; text-decoration: none; font-size: .84rem; }
 .studio-shell :is(button, a, summary):focus-visible { outline: 3px solid #d7c4ff; outline-offset: 2px; }
+.studio-local { margin-block-start: 18px; }
 .studio-footnote { color: #aaa8b3; font-size: .77rem; line-height: 1.6; margin-top: 17px; }
-.dougaka-plan-details { max-width: 1440px; margin: 0 auto 50px; padding: 0 max(clamp(18px,4vw,56px), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(clamp(18px,4vw,56px), env(safe-area-inset-left)); }
+.dougaka-plan-details { max-width: 1440px; margin: 0 auto 40px; padding-block-start: 0; padding-inline-end: max(clamp(18px,4vw,56px), env(safe-area-inset-right)); padding-block-end: max(36px, calc(env(safe-area-inset-bottom) + 24px)); padding-inline-start: max(clamp(18px,4vw,56px), env(safe-area-inset-left)); }
 .dougaka-plan-details > summary { cursor: pointer; border: 1px solid #757084; border-radius: 10px; padding: 14px 18px; font-weight: 650; }
 
 @media (max-width: 800px) { .studio-grid { grid-template-columns: 1fr; } .studio-header { flex-direction: column; } }
 @media (max-width: 520px) { .studio-settings { grid-template-columns: 1fr 1fr; } .studio-inline { flex-wrap: wrap; } .studio-inline button { flex: 1; } }
+@media (min-width: 761px) and (max-height: 860px) {
+  .studio-shell { padding-block-start: max(12px, env(safe-area-inset-top)); padding-block-end: max(72px, calc(env(safe-area-inset-bottom) + 40px)); }
+  .studio-header { align-items: center; gap: 14px; margin-bottom: 10px; }
+  .studio-header h1 { font-size: clamp(1.75rem, 3vw, 2.35rem); margin: 2px 0 4px; }
+  .studio-header p { font-size: .88rem; line-height: 1.35; }
+  .studio-badge { padding: 6px 12px; }
+  .studio-tabs { margin-bottom: 12px; }
+  .studio-tab { padding: 8px 16px; }
+  .studio-grid { gap: 14px; }
+  .studio-card { padding: 14px 18px; }
+  .studio-card-head { margin-bottom: 10px; }
+  .studio-card h2 { font-size: 1.15rem; }
+  .studio-control { margin-bottom: 10px; }
+  .studio-label-row, .studio-control label { margin-bottom: 4px; }
+  .studio-control small { margin-top: 4px; line-height: 1.35; }
+  .studio-control input, .studio-control select, .studio-control textarea { padding: 8px 11px; }
+  .studio-control textarea { min-height: 76px; height: 84px; line-height: 1.45; }
+  .studio-settings { gap: 8px; }
+  .studio-primary { min-block-size: 44px; padding: 10px 14px; }
+  .studio-generate-hint { margin-top: 6px; line-height: 1.35; }
+  .studio-message { min-height: 1.5em; margin: 8px 0 0; line-height: 1.35; }
+  .studio-jobs { min-height: 140px; max-height: 260px; }
+  .studio-actions { margin-top: 12px; padding-top: 12px; }
+  .studio-local { margin-block-start: 14px; }
+  .dougaka-plan-details { margin-bottom: 24px; padding-block-end: max(56px, calc(env(safe-area-inset-bottom) + 32px)); }
+}
 
 .dougaka {
   margin-block-start: .75rem;

@@ -92,3 +92,78 @@ test('studio host re-enables buttons, routes local errors locally, and preserves
   assert.ok(!css.includes('outline: none'), 'studio.css must not strip focus outlines with outline: none');
   assert.ok(css.includes(':focus-visible'), 'studio.css must provide visible keyboard focus styles');
 });
+
+test('compact landscape viewport CSS prevents 1280x800 bottom clipping while preserving scroll clearance and touch targets (DG2)', async () => {
+  const css = await readFile(new URL('../site/studio.css', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../site/dougaka/page.cljc', import.meta.url), 'utf8');
+
+  assert.match(css, /body\s*\{[^}]*margin:\s*0;/, 'body resets default 8px margin');
+  assert.ok(page.includes(':name "theme-color" :content "#0c0d12"'), 'page.cljc mirrors dark theme-color metadata');
+
+  const mediaStart = css.indexOf('@media (min-width: 761px) and (max-height: 860px)');
+  assert.ok(mediaStart >= 0, 'studio.css defines @media (min-width: 761px) and (max-height: 860px)');
+  const mediaOpen = css.indexOf('{', mediaStart);
+  let depth = 0;
+  let mediaEnd = -1;
+  for (let i = mediaOpen; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        mediaEnd = i;
+        break;
+      }
+    }
+  }
+  assert.ok(mediaEnd > mediaOpen, 'compact landscape media query block is well-formed');
+  const block = css.slice(mediaOpen + 1, mediaEnd);
+
+  for (const selector of [
+    '.studio-shell',
+    '.studio-header',
+    '.studio-tabs',
+    '.studio-card',
+    '.studio-control',
+    '.studio-control textarea',
+    '.studio-primary',
+    '.dougaka-plan-details',
+  ]) {
+    assert.ok(block.includes(selector), `compact landscape block styles ${selector}`);
+  }
+  assert.ok(block.includes('padding-block-end:'), 'compact landscape block preserves bottom scroll clearance');
+  assert.ok(css.includes('.studio-shell') && css.includes('padding-block-end:'), 'base .studio-shell declares bottom scroll clearance');
+
+  // Verify interactive targets are never shrunk below WCAG 2.2 AA 44px.
+  const minBlockSizes = [...block.matchAll(/min-block-size:\s*(\d+)px/g)].map((m) => Number(m[1]));
+  assert.ok(minBlockSizes.every((px) => px >= 44), `compact min-block-size values stay >= 44px: ${minBlockSizes}`);
+
+  // Verify explicit textarea height overrides rows="7" and fits primary controls above y=800
+  // on 1280x800 landscape screens (even accounting for Android system-bar insets leaving ~720px).
+  const pxOf = (re, label) => {
+    const match = block.match(re);
+    assert.ok(match, `compact landscape block sets ${label}`);
+    return Number(match[1]);
+  };
+  const shellTop = pxOf(/\.studio-shell\s*\{[^}]*padding-block-start:\s*max\((\d+)px/, '.studio-shell padding-block-start');
+  const headerBottom = pxOf(/\.studio-header\s*\{[^}]*margin-bottom:\s*(\d+)px/, '.studio-header margin-bottom');
+  const tabsBottom = pxOf(/\.studio-tabs\s*\{[^}]*margin-bottom:\s*(\d+)px/, '.studio-tabs margin-bottom');
+  const cardPadY = pxOf(/\.studio-card\s*\{[^}]*padding:\s*(\d+)px/, '.studio-card vertical padding');
+  const cardHeadBottom = pxOf(/\.studio-card-head\s*\{[^}]*margin-bottom:\s*(\d+)px/, '.studio-card-head margin-bottom');
+  const controlBottom = pxOf(/\.studio-control\s*\{[^}]*margin-bottom:\s*(\d+)px/, '.studio-control margin-bottom');
+  const textareaHeight = pxOf(/\.studio-control textarea\s*\{[^}]*height:\s*(\d+)px/, '.studio-control textarea height');
+  const primaryMin = pxOf(/\.studio-primary\s*\{[^}]*min-block-size:\s*(\d+)px/, '.studio-primary min-block-size');
+
+  // Conservative upper-bound estimate (48px coarse targets + labels + helper lines):
+  const headerHeight = 76 + headerBottom;
+  const tabsHeight = 49 + tabsBottom;
+  const composeControlsHeight =
+    cardPadY + 2 + (24 + cardHeadBottom) +
+    (22 + 48 + 20 + controlBottom) + // token
+    (22 + 48 + controlBottom) +      // model
+    (22 + textareaHeight + controlBottom) + // prompt
+    (22 + 48 + controlBottom);       // 画面比 / 長さ (秒) / seed
+  const settingsBottomY = shellTop + headerHeight + tabsHeight + composeControlsHeight;
+  const generateBottomY = settingsBottomY + primaryMin;
+  assert.ok(settingsBottomY <= 640, `settings row must clear y=800 with room to spare (got ${settingsBottomY}px)`);
+  assert.ok(generateBottomY <= 700, `primary submit button must stay visible inside 1280x800 landscape viewport (got ${generateBottomY}px)`);
+});
