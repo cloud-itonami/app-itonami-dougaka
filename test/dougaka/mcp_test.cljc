@@ -45,10 +45,18 @@
 
 (deftest plan-tool-builds-segments
   (let [res (mcp/call-tool "dougaka_plan" {"text" ingest/sample-timeline "aspect" "portrait"})
-        body (js->clj (js/JSON.parse (get-in res ["content" 0 "text"])) :keywordize-keys false)]
+        body (js->clj (js/JSON.parse (get-in res ["content" 0 "text"])) :keywordize-keys false)
+        land-res (mcp/call-tool "dougaka_plan" {"text" ingest/sample-timeline "aspect" "landscape"})
+        land-body (js->clj (js/JSON.parse (get-in land-res ["content" 0 "text"])) :keywordize-keys false)]
     (is (= false (get res "isError")))
     (is (= true (get body "ok")))
     (is (= 2 (get-in body ["plan" "segment-count"])))
+    (is (= "portrait" (get-in body ["plan" "aspect"])))
+    (is (= 720 (get-in body ["plan" "width"])))
+    (is (= 1280 (get-in body ["plan" "height"])))
+    (is (= "landscape" (get-in land-body ["plan" "aspect"])))
+    (is (= 1280 (get-in land-body ["plan" "width"])))
+    (is (= 720 (get-in land-body ["plan" "height"])))
     (testing "ffmpeg 台本が付く"
       (is (string? (get body "ffmpeg"))))))
 

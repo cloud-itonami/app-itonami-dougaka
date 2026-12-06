@@ -68,7 +68,7 @@ export function renderConfirmation(card: ConfirmationCard): ViewNode {
     "aria-labelledby": "dougaka-publish-title",
     "aria-describedby": "dougaka-publish-scope",
   },
-    element("h1", { id: "dougaka-publish-title" }, text("公開依頼を記録しますか？")),
+    element("h2", { id: "dougaka-publish-title" }, text("公開依頼を記録しますか？")),
     element("dl", {},
       element("dt", {}, text("プロジェクト")),
       element("dd", {}, text(`${card.title}（${card.projectId}）`)),

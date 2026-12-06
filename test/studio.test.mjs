@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artifactDigest, buildGenerationRequest, jobIdFrom, modelsFor } from '../site/studio-core.js';
+import { readFile } from 'node:fs/promises';
+import { artifactDigest, artifactMediaInfo, buildGenerationRequest, jobIdFrom, jobStatusLabel, modelsFor } from '../site/studio-core.js';
 import { generationOrigin, localOrigin, runtimeDescriptor, requestedCapabilities } from '../site/studio-contract.js';
 
 test('Murakumo catalog determines selectable modes without a bundled model guess', () => {
@@ -43,6 +44,14 @@ test('job and artifact identities fail closed', () => {
   assert.equal(jobIdFrom({ jobId: '../admin' }), null);
   assert.equal(artifactDigest({ artifacts: [{ contentHash: `sha256:${'a'.repeat(64)}` }] }), 'a'.repeat(64));
   assert.equal(artifactDigest({ artifacts: [{ contentHash: 'md5:123' }] }), null);
+  assert.deepEqual(artifactMediaInfo('image', 'image/jpeg; charset=binary'), { mime: 'image/jpeg', ext: 'jpg' });
+  assert.deepEqual(artifactMediaInfo('music', 'audio/mpeg'), { mime: 'audio/mpeg', ext: 'mp3' });
+  assert.deepEqual(artifactMediaInfo('video', ''), { mime: 'video/mp4', ext: 'mp4' });
+  assert.deepEqual(artifactMediaInfo('image', 'text/html'), { mime: 'image/png', ext: 'png' });
+  assert.equal(jobStatusLabel('running'), '生成中');
+  assert.equal(jobStatusLabel('done'), '完了');
+  assert.equal(jobStatusLabel('cancelled'), '中止済み');
+  assert.equal(jobStatusLabel('custom-state'), 'custom-state');
 });
 
 test('all external operations are bounded to the independent generation origin', () => {
@@ -70,4 +79,16 @@ test('browser-local management operations cause no fetch', () => {
   assert.ok(localOps.every(x => x.service === 'dougaka-local' && x.capability === 'media/project'));
   assert.ok(localOps.every(x => x.endpoint.origin === localOrigin && x.endpoint['browser-action'] === x.operation));
   assert.ok(localOrigin !== generationOrigin);
+});
+
+test('studio host re-enables buttons, routes local errors locally, and preserves keyboard accessibility', async () => {
+  const host = await readFile(new URL('../site/studio-host.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../site/studio.css', import.meta.url), 'utf8');
+  assert.ok(host.includes('button.disabled = false;'), 'run() must re-enable buttons in finally');
+  assert.ok(host.includes("{ target: 'local' }"), 'local read/save must route errors to local status');
+  assert.ok(host.includes('role="tablist"'), 'mode tabs declare tablist role');
+  assert.ok(host.includes("aria-pressed"), 'job selection exposes aria-pressed state');
+  assert.ok(host.includes('media.alt ='), 'image artifact preview sets alt text');
+  assert.ok(!css.includes('outline: none'), 'studio.css must not strip focus outlines with outline: none');
+  assert.ok(css.includes(':focus-visible'), 'studio.css must provide visible keyboard focus styles');
 });

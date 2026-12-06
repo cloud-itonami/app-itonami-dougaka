@@ -35,6 +35,14 @@ export function mountSemanticStudio(anchor: HTMLElement) {
   let cursors: (string | undefined)[] = [undefined];
   let confirming = false;
   anchor.after(panel);
+  const projectSuggestions = document.createElement("datalist");
+  projectSuggestions.id = "dougaka-semantic-project-ids";
+  panel.append(projectSuggestions);
+  for (const input of panel.querySelectorAll<HTMLInputElement>(
+    '[data-action="dougaka.clip.generate"] [data-param="projectId"], [data-action="dougaka.project.publish"] [data-param="projectId"]',
+  )) {
+    input.setAttribute("list", projectSuggestions.id);
+  }
   const skip = document.createElement("a");
   skip.className = "studio-semantic-skip";
   skip.href = "#dougaka-semantic-studio";
@@ -44,6 +52,12 @@ export function mountSemanticStudio(anchor: HTMLElement) {
   function updateScreen() {
     const state = session.screen(cursors.at(-1));
     list.replaceChildren(createNode(document, renderProjectPage(state, cursors.length > 1)));
+    const draftIds = state.data.projects.filter((project) => project.status === "draft").map((project) => project.projectId);
+    projectSuggestions.replaceChildren(...draftIds.map((id) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      return opt;
+    }));
     list.querySelector("[data-page=next]")?.addEventListener("click", () => {
       if (state.nextCursor === null) return;
       cursors.push(state.nextCursor);
@@ -72,7 +86,7 @@ export function mountSemanticStudio(anchor: HTMLElement) {
     if (outcome.status === "rejected") alert.focus();
   }
 
-  function showConfirmation(card: ConfirmationCard) {
+  function showConfirmation(card: ConfirmationCard, trigger: HTMLElement | null) {
     confirming = true;
     const dialog = createNode(document, renderConfirmation(card)) as HTMLDialogElement;
     const finish = (decision: "approve" | "cancel") => {
@@ -82,6 +96,10 @@ export function mountSemanticStudio(anchor: HTMLElement) {
       updateScreen();
       announce(outcome, "公開依頼をこのタブに記録しました。");
       if (outcome.status === "applied") message.focus();
+      else if (outcome.status === "cancelled") {
+        if (trigger && !trigger.closest("fieldset")?.disabled) trigger.focus();
+        else message.focus();
+      }
     };
     dialog.addEventListener("close", () => {
       const decision = dialog.returnValue === "approve" ? "approve" : "cancel";
@@ -107,18 +125,38 @@ export function mountSemanticStudio(anchor: HTMLElement) {
   }
 
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-submit]")) {
+    const fieldset = button.closest("fieldset")!;
+    fieldset.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target instanceof HTMLInputElement && !fieldset.disabled) {
+        event.preventDefault();
+        button.click();
+      }
+    });
     button.addEventListener("click", () => {
       if (confirming) return;
       const op = button.dataset.submit as Operation;
-      const fieldset = button.closest("fieldset")!;
       const controls = fieldset.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[data-param]");
       const params = Object.fromEntries([...controls].map((control) => [control.dataset.param, control.value]));
       const action = operations[op];
       const outcome = session.dispatch({ op, targetObjectApiName: action.targetObjectApiName, actor, params });
       if (outcome.status === "approval-required") {
         announce(outcome, "");
-        showConfirmation(outcome.card);
+        showConfirmation(outcome.card, button);
         return;
+      }
+      if (outcome.status === "applied") {
+        if (op === "dougaka.project.create") {
+          const createdId = params.projectId.trim();
+          for (const control of controls) control.value = "";
+          for (const targetInput of panel.querySelectorAll<HTMLInputElement>(
+            '[data-action="dougaka.clip.generate"] [data-param="projectId"], [data-action="dougaka.project.publish"] [data-param="projectId"]',
+          )) {
+            if (!targetInput.value.trim()) targetInput.value = createdId;
+          }
+        } else if (op === "dougaka.clip.generate") {
+          const promptInput = fieldset.querySelector<HTMLTextAreaElement>('[data-param="prompt"]');
+          if (promptInput) promptInput.value = "";
+        }
       }
       updateScreen();
       announce(outcome, op === "dougaka.project.create" ? "プロジェクトを作成しました。" : "生成依頼をこのタブに記録しました。");

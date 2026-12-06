@@ -62,7 +62,7 @@ function validateCanvas(value) {
     errors.push('bad-nodes: up to 256 {id, kind, label?}');
   }
   const ids = new Set(Array.isArray(value.nodes) ? value.nodes.filter(isRecord).map(node => node.id) : []);
-  if (ids.size !== (Array.isArray(value.nodes) ? value.nodes.length : -1)) errors.push('duplicate-node-id');
+  if (Array.isArray(value.nodes) && ids.size !== value.nodes.length) errors.push('duplicate-node-id');
   if (!Array.isArray(value.edges) || value.edges.length > 512
     || !value.edges.every(edge => isRecord(edge) && typeof edge.from === 'string' && typeof edge.to === 'string')) {
     errors.push('bad-edges: up to 512 {from, to}');
