@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CSP } from "../scripts/build.mjs";
+import { CSP, loadAndVerifyAppDescriptor, verifyAppDescriptor } from "../scripts/build.mjs";
 
 const appRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -34,10 +34,11 @@ test("dist carries the real Studio UI, not a blueprint viewer", async () => {
   for (const ref of refs) assert.ok(existsSync(join(appRoot, "dist", ref)), ref);
   // studio-host.js imports resolve inside dist.
   const host = await readFile(join(appRoot, "dist/studio-host.js"), "utf8");
-  for (const mod of ["./kotoba-client-runtime.js", "./studio-consent.js", "./studio-contract.js", "./studio-core.js", "./studio-local.js"]) {
+  for (const mod of ["./kotoba-client-runtime.js", "./studio-consent.js", "./studio-contract.js", "./studio-core.js", "./studio-i18n.js", "./studio-local.js"]) {
     assert.ok(host.includes(mod), mod);
     assert.ok(existsSync(join(appRoot, "dist", mod.slice(2))), mod);
   }
+  assert.ok(!/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(index), "dist/index.html fallback contains no hardcoded Japanese");
   const release = JSON.parse(await readFile(join(appRoot, "dist/release.json"), "utf8"));
   assert.equal(release.id, "network.itonami.dougaka");
   assert.equal(release.tauri, "3.0.0-alpha.6");
@@ -99,4 +100,76 @@ test("dist carries dark surface metadata and 1280x800 compact landscape viewport
   assert.ok(index.includes('<meta name="theme-color" content="#0c0d12">'));
   assert.ok(css.includes("@media (min-width: 761px) and (max-height: 860px)"), "dist/studio.css includes compact landscape rule");
   assert.ok(css.includes("padding-block-end:"), "dist/studio.css includes bottom scroll clearance");
+});
+
+test("dist stages git-tracked app-descriptor.json byte-identical and pins its SHA-256 in release.json (AWAI-4309 §2)", async () => {
+  const repoRoot = resolve(appRoot, "..");
+  const rootBytes = await readFile(join(repoRoot, "app-descriptor.json"));
+  const distBytes = await readFile(join(appRoot, "dist/app-descriptor.json"));
+  assert.deepEqual(distBytes, rootBytes, "dist/app-descriptor.json must be byte-identical to root app-descriptor.json");
+
+  const descriptor = JSON.parse(distBytes.toString("utf8"));
+  const runtime = await import(join(appRoot, "dist/kotoba-client-runtime.js"));
+  const contract = await import(join(appRoot, "dist/studio-contract.js"));
+  assert.deepEqual(runtime.clientRuntimeProblems(descriptor, contract.requestedCapabilities), []);
+  assert.equal(
+    contract.canonicalBrowserPayload(descriptor),
+    contract.canonicalBrowserPayload(contract.runtimeDescriptor),
+  );
+
+  const release = JSON.parse(await readFile(join(appRoot, "dist/release.json"), "utf8"));
+  assert.equal(release.files["app-descriptor.json"], sha(distBytes));
+  assert.equal(release.sources["app-descriptor.json"], sha(rootBytes));
+});
+
+test("app build fails closed (G1 FAIL) on missing app-descriptor.json, VM metadata, contract drift, or CSP mismatch", async () => {
+  const repoRoot = resolve(appRoot, "..");
+  const runtime = await import(join(appRoot, "vendor/kotoba-client-runtime.js"));
+  const contract = await import(join(repoRoot, "site/studio-contract.js"));
+  const descriptor = JSON.parse(await readFile(join(repoRoot, "app-descriptor.json"), "utf8"));
+
+  await assert.rejects(
+    () => loadAndVerifyAppDescriptor(join(repoRoot, "nonexistent-app-descriptor.json"), {
+      repo: repoRoot,
+      appRoot,
+      csp: CSP,
+    }),
+    /app-descriptor\.json is missing/,
+  );
+
+  assert.throws(
+    () => verifyAppDescriptor({ ...descriptor, vm: { runtime: "ollama" } }, {
+      runtimeDescriptor: contract.runtimeDescriptor,
+      requestedCapabilities: contract.requestedCapabilities,
+      clientRuntimeProblems: runtime.clientRuntimeProblems,
+      canonicalBrowserPayload: contract.canonicalBrowserPayload,
+      localOrigin: contract.localOrigin,
+      csp: CSP,
+    }),
+    /closed-world/,
+  );
+
+  assert.throws(
+    () => verifyAppDescriptor({ ...descriptor, operations: [] }, {
+      runtimeDescriptor: contract.runtimeDescriptor,
+      requestedCapabilities: contract.requestedCapabilities,
+      clientRuntimeProblems: runtime.clientRuntimeProblems,
+      canonicalBrowserPayload: contract.canonicalBrowserPayload,
+      localOrigin: contract.localOrigin,
+      csp: CSP,
+    }),
+    /drifted/,
+  );
+
+  assert.throws(
+    () => verifyAppDescriptor(descriptor, {
+      runtimeDescriptor: contract.runtimeDescriptor,
+      requestedCapabilities: contract.requestedCapabilities,
+      clientRuntimeProblems: runtime.clientRuntimeProblems,
+      canonicalBrowserPayload: contract.canonicalBrowserPayload,
+      localOrigin: contract.localOrigin,
+      csp: `${CSP.replace("https://generation.murakumo.cloud", "https://local.itonami.cloud")}`,
+    }),
+    /missing declared network origin/,
+  );
 });

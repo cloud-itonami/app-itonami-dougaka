@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "description": "dougaka — Itonami の画像・動画・音声制作 dapp",
   "scripts": {
-    "test": "kbb --backend sci --classpath src:test:../../kotoba-lang/text/src test/run_tests.cljc && node --test test/studio.test.mjs test/studio-local.test.mjs test/consent-display.test.mjs test/generation-mcp.test.mjs test/auto-publish.test.mjs",
+    "test": "kbb --backend sci --classpath src:test:../../kotoba-lang/text/src test/run_tests.cljc && node --test test/studio.test.mjs test/studio-i18n.test.js test/studio-local.test.mjs test/consent-display.test.mjs test/generation-mcp.test.mjs test/auto-publish.test.mjs",
     "check:guest": "../../kotoba-lang/amu/bin/amu check aiueos/dougaka_core.cljc",
     "test:guest": "../../kotoba-lang/amu/bin/amu test aiueos/dougaka_core.cljc",
     "build:guest": "../../kotoba-lang/amu/bin/amu compile aiueos/dougaka_core.cljc --target wasm32-browser --output aiueos/dougaka_core.wasm",
@@ -18,7 +18,7 @@
     "auto-publish": "node bin/dougaka-auto-publish.mjs",
     "generate:sdk": "node scripts/generate-sdk.mts",
     "check:semantic": "tsc --noEmit",
-    "test:semantic": "tsx --test test/semantic-studio.test.mts",
+    "test:semantic": "tsx --test test/semantic-studio.test.mts test/app-descriptor.test.mts",
     "build:semantic": "node scripts/build-semantic.mts"
   },
   "dependencies": {

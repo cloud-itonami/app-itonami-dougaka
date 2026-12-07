@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@osdk/client";
 import { $ontologyRid, createDougakaProject, generateDougakaClip, publishDougakaProject } from "../sdk/index.js";
+import { detectSemanticLocale, getSemanticMessages, localizedDisabledReason, resolveSemanticLocale } from "../semantic/i18n.ts";
 import { createStudioSession, operations } from "../semantic/session.mts";
 import type { Operation } from "../semantic/session.mts";
 import { renderConfirmation, renderProjectPage, renderStudioPanel } from "../semantic/view.mts";
@@ -194,4 +195,42 @@ test("the generated OSDK actions use wire VALIDATE_ONLY through the pinned clien
     { action: "generate-dougaka-clip", body: { parameters: { projectId: "p1", prompt: "海岸" }, options } },
     { action: "publish-dougaka-project", body: { parameters: { objectToModifyParameter: "p1", visibility: "aozora" }, options } },
   ]);
+});
+
+test("Semantic Studio renders zero Japanese text in en-US locale and complete Japanese in ja-JP", () => {
+  const japaneseChar = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+  assert.equal(resolveSemanticLocale(["en-US", "ja-JP"]), "en");
+  assert.equal(resolveSemanticLocale(["ja-JP", "en-US"]), "ja");
+  assert.equal(detectSemanticLocale({ languages: ["en-US"], language: "en-US" }, null), "en");
+  assert.equal(detectSemanticLocale({ languages: ["ja-JP"], language: "ja-JP" }, null), "ja");
+
+  const session = sessionForTest();
+  session.dispatch(request(create, { projectId: "p1", title: "Coastal Short" }));
+  const pending = session.dispatch(request(publish, { projectId: "p1", visibility: "private" }));
+  assert.equal(pending.status, "approval-required");
+
+  const enNodes = [
+    renderStudioPanel("en"),
+    renderProjectPage(session.screen(), true, "en"),
+    renderConfirmation(pending.card, "en"),
+  ].flatMap(allNodes);
+  const enTexts = enNodes.flatMap((node) => ("text" in node ? [node.text] : []));
+  assert.ok(enTexts.includes("Video projects"));
+  assert.ok(enTexts.includes("Create video project"));
+  assert.ok(enTexts.includes("Review publication"));
+  assert.ok(enTexts.includes("Record publication request?"));
+  for (const line of enTexts) {
+    assert.ok(!japaneseChar.test(line), `en semantic UI leaked Japanese: ${line}`);
+  }
+  const enMsg = getSemanticMessages("en");
+  for (const [code, text] of Object.entries(enMsg.rejections)) {
+    assert.ok(!japaneseChar.test(text), `en rejection ${code} leaked Japanese: ${text}`);
+  }
+  const disabledEn = localizedDisabledReason(session.screen().disabledOps[0]?.disabledReason ?? "下書きプロジェクトが必要です。", "en");
+  assert.equal(disabledEn, "A draft project is required.");
+  assert.ok(!japaneseChar.test(disabledEn));
+
+  const jaTexts = allNodes(renderStudioPanel("ja")).flatMap((node) => ("text" in node ? [node.text] : []));
+  assert.ok(jaTexts.includes("動画プロジェクト"));
+  assert.ok(jaTexts.includes("動画プロジェクトを作成"));
 });

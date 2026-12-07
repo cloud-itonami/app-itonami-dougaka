@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dougaka Studio</string>
+    <string name="title_activity_main">Dougaka Studio</string>
+    <string name="main_activity_title">Dougaka Studio</string>
+    <string name="custom_url_scheme">network.itonami.dougaka</string>
+</resources>

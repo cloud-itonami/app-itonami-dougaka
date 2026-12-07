@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/3",
-  "productName": "dougaka Studio — Itonami メディア制作",
+  "productName": "Dougaka Studio",
   "version": "0.1.0",
   "identifier": "network.itonami.dougaka",
   "build": {
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "dougaka Studio — Itonami メディア制作",
+        "title": "Dougaka Studio",
         "width": 390,
         "height": 844,
         "minWidth": 360,

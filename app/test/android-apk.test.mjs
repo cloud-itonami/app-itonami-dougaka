@@ -16,7 +16,15 @@ function elf64(machine, type = 3) {
   return header;
 }
 
-function buildWithLibrary(t, { args, abi, variant, bytes, manifestConfigChanges = "orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode" }) {
+function buildWithLibrary(t, {
+  args,
+  abi,
+  variant,
+  bytes,
+  manifestConfigChanges = "orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode",
+  manifestXml,
+  aapt2XmlTree,
+}) {
   const app = mkdtempSync(join(tmpdir(), "dougaka-android-apk-"));
   t.after(() => rmSync(app, { recursive: true, force: true }));
   const genMain = "src-tauri/gen/android/app/src/main";
@@ -36,17 +44,27 @@ function buildWithLibrary(t, { args, abi, variant, bytes, manifestConfigChanges 
     "src-tauri/tauri.conf.json",
     "android/MainActivity.kt",
     "android/themes.xml",
+    "android/strings.xml",
+    "android/strings-ja.xml",
     "scripts/android-apk.sh",
     "scripts/verify-apk-library.mjs",
   ]) {
     copyFileSync(new URL(`../${file}`, import.meta.url), join(app, file));
   }
-  writeFileSync(join(app, `${genMain}/AndroidManifest.xml`), `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  writeFileSync(join(app, `${genMain}/AndroidManifest.xml`), manifestXml ?? `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application android:theme="@style/Theme.dougaka_app">
     <activity android:name=".MainActivity" android:configChanges="${manifestConfigChanges}" />
   </application>
 </manifest>
 `);
+  if (aapt2XmlTree !== undefined) {
+    mkdirSync(join(app, "build-tools/37.0.0"), { recursive: true });
+    writeFileSync(join(app, "build-tools/37.0.0/xmltree.txt"), aapt2XmlTree);
+    writeFileSync(join(app, "build-tools/37.0.0/aapt2"), `#!/bin/sh
+set -eu
+cat "$(dirname "$0")/xmltree.txt"
+`, { mode: 0o755 });
+  }
   writeFileSync(join(app, `${genMain}/java/network/itonami/dougaka/MainActivity.kt`), "package network.itonami.dougaka\nclass MainActivity : TauriActivity()\n");
   writeFileSync(join(app, `${genMain}/res/values/themes.xml`), `<resources><style name="Theme.dougaka_app" parent="Theme.Material3.DayNight.NoActionBar" /></resources>\n`);
   writeFileSync(join(app, `${genMain}/res/values-night/themes.xml`), `<resources><style name="Theme.dougaka_app" parent="Theme.Material3.DayNight.NoActionBar" /></resources>\n`);
@@ -80,9 +98,12 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
       ? readFileSync(tauriArgsPath, "utf8").trimEnd().split("\n")
       : [],
     checksum: createHash("sha256").update(readFileSync(join(app, "fixture.apk"))).digest("hex"),
+    manifest: readFileSync(join(app, `${genMain}/AndroidManifest.xml`), "utf8"),
     mainActivity: readFileSync(join(app, `${genMain}/java/network/itonami/dougaka/MainActivity.kt`), "utf8"),
     themesDay: readFileSync(join(app, `${genMain}/res/values/themes.xml`), "utf8"),
     themesNight: readFileSync(join(app, `${genMain}/res/values-night/themes.xml`), "utf8"),
+    stringsDefault: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values/strings.xml`), "utf8") : "",
+    stringsJa: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values-ja/strings.xml`), "utf8") : "",
   };
 }
 
@@ -186,4 +207,142 @@ test("dark-surface Android config aligns with studio.css background and awai-sys
   assert.ok(xml.includes(`#FF${hex}`), `themes.xml uses #FF${hex}`);
   assert.ok(kt.includes("isAppearanceLightStatusBars = false"), "dark surface enforces light status-bar icons");
   assert.ok(xml.includes('<item name="android:windowLightStatusBar">false</item>'), "dark theme enforces light status-bar icons");
+});
+
+test("build:android installs English default and Japanese overlay strings.xml resources", (t) => {
+  const result = buildWithLibrary(t, {
+    args: ["aarch64", "release"], abi: "arm64-v8a", variant: "release", bytes: elf64(183),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stringsDefault.includes('<string name="app_name">Dougaka Studio</string>'));
+  assert.ok(!/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(result.stringsDefault), "default Android strings.xml must not contain Japanese");
+  assert.ok(result.stringsJa.includes('Itonami メディア制作'), "values-ja/strings.xml carries localized Japanese title");
+});
+
+test("build:android patches AndroidManifest.xml with allowBackup=false, usesCleartextTraffic=false, and strips hardcoded debuggable", (t) => {
+  const releaseResult = buildWithLibrary(t, {
+    args: ["aarch64", "release"],
+    abi: "arm64-v8a",
+    variant: "release",
+    bytes: elf64(183),
+    manifestXml: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application
+      android:icon="@mipmap/ic_launcher"
+      android:label="@string/app_name"
+      android:theme="@style/Theme.dougaka_app"
+      android:allowBackup="true"
+      android:debuggable="true"
+      android:usesCleartextTraffic="\${usesCleartextTraffic}">
+    <activity android:name=".MainActivity" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode" />
+  </application>
+</manifest>
+`,
+  });
+  assert.equal(releaseResult.status, 0, releaseResult.stderr);
+  const releaseAppTag = releaseResult.manifest.match(/<application\b[^>]*>/)?.[0] ?? "";
+  assert.match(releaseAppTag, /\bandroid:allowBackup="false"/);
+  assert.doesNotMatch(releaseAppTag, /\bandroid:allowBackup="true"/);
+  assert.match(releaseAppTag, /\bandroid:usesCleartextTraffic="false"/);
+  assert.doesNotMatch(releaseAppTag, /\$\{usesCleartextTraffic\}/);
+  assert.doesNotMatch(releaseAppTag, /\bandroid:debuggable=/);
+
+  const debugResult = buildWithLibrary(t, {
+    args: ["aarch64", "debug"],
+    abi: "arm64-v8a",
+    variant: "debug",
+    bytes: elf64(183),
+    manifestXml: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:theme="@style/Theme.dougaka_app" android:debuggable="false">
+    <activity android:name=".MainActivity" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode" />
+  </application>
+</manifest>
+`,
+  });
+  assert.equal(debugResult.status, 0, debugResult.stderr);
+  const debugAppTag = debugResult.manifest.match(/<application\b[^>]*>/)?.[0] ?? "";
+  assert.match(debugAppTag, /\bandroid:allowBackup="false"/);
+  assert.match(debugAppTag, /\bandroid:usesCleartextTraffic="false"/);
+  assert.doesNotMatch(debugAppTag, /\bandroid:debuggable=/);
+});
+
+test("build:android fails closed if AndroidManifest.xml omits <application>", (t) => {
+  const result = buildWithLibrary(t, {
+    args: ["aarch64", "release"],
+    abi: "arm64-v8a",
+    variant: "release",
+    bytes: elf64(183),
+    manifestXml: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <activity android:name=".MainActivity" android:configChanges="orientation|uiMode" />
+</manifest>
+`,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /<application>/);
+});
+
+test("build:android verifies compiled APK manifest via aapt2 for allowBackup=false, usesCleartextTraffic=false, and release debuggable", (t) => {
+  for (const [label, aapt2XmlTree] of [
+    ["aapt2 boolean literal format", `N: android=http://schemas.android.com/apk/res/android
+  E: manifest (line=2)
+    E: application (line=20)
+      A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+      A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+      A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=false
+      E: activity (line=30)
+`],
+    ["aapt2 typed hex format with debuggable absent", `N: android=http://schemas.android.com/apk/res/android
+  E: manifest (line=2)
+    E: application (line=20)
+      A: android:allowBackup(0x01010280)=(type 0x12)0x0
+      A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0
+      E: activity (line=30)
+`],
+  ]) {
+    const ok = buildWithLibrary(t, {
+      args: ["aarch64", "release"],
+      abi: "arm64-v8a",
+      variant: "release",
+      bytes: elf64(183),
+      aapt2XmlTree,
+    });
+    assert.equal(ok.status, 0, `${label}: ${ok.stderr}`);
+    assert.ok(ok.stdout.includes(`${ok.checksum}  `), `${label}: prints checksum`);
+  }
+
+  for (const [label, aapt2XmlTree, expectedErr] of [
+    ["missing allowBackup", `  E: manifest (line=2)
+    E: application (line=20)
+      A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+      E: activity (line=30)
+`, /android:allowBackup="false"/],
+    ["allowBackup=true", `  E: manifest (line=2)
+    E: application (line=20)
+      A: android:allowBackup(0x01010280)=(type 0x12)0xffffffff
+      A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0
+      E: activity (line=30)
+`, /android:allowBackup="false"/],
+    ["missing usesCleartextTraffic", `  E: manifest (line=2)
+    E: application (line=20)
+      A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+      E: activity (line=30)
+`, /android:usesCleartextTraffic="false"/],
+    ["release debuggable=true", `  E: manifest (line=2)
+    E: application (line=20)
+      A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+      A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+      A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true
+      E: activity (line=30)
+`, /android:debuggable/],
+  ]) {
+    const failed = buildWithLibrary(t, {
+      args: ["aarch64", "release"],
+      abi: "arm64-v8a",
+      variant: "release",
+      bytes: elf64(183),
+      aapt2XmlTree,
+    });
+    assert.equal(failed.status, 1, `${label} must fail closed`);
+    assert.match(failed.stderr, expectedErr, `${label}: expected error message`);
+    assert.ok(!failed.stdout.includes(failed.checksum), `${label}: must not print checksum on failure`);
+  }
 });

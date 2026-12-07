@@ -58,3 +58,44 @@ export const hostSupportedOperations = Object.freeze(runtimeDescriptor.operation
 ));
 export const selector = (name) => ({ capability, service, operation: name });
 export const localSelector = (name) => ({ capability: localCapability, service: localService, operation: name });
+
+// Shared browser-action payload budget matching pinned kotoba-client-runtime.js:
+// canonical sorted-key JSON measured in JavaScript string.length (UTF-16 code units),
+// never raw textarea character counts or UTF-8 byte lengths.
+export const BROWSER_ACTION_PAYLOAD_MAX_LENGTH = 65536;
+
+function isPlainRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function isPlainBrowserPayload(value, depth = 0, ancestors = new Set()) {
+  if (depth > 16) return false;
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value !== 'object' || ancestors.has(value)) return false;
+  if (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return false;
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  if (Object.values(descriptors).some((descriptor) => descriptor.get || descriptor.set)) return false;
+  const next = new Set(ancestors);
+  next.add(value);
+  return Object.values(value).every((child) => isPlainBrowserPayload(child, depth + 1, next));
+}
+
+export function canonicalBrowserPayload(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalBrowserPayload).join(',')}]`;
+  if (isPlainRecord(value)) {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalBrowserPayload(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function assertBrowserActionPayloadBudget(payload) {
+  if (!isPlainBrowserPayload(payload)) {
+    throw new TypeError('browser operation requires bounded plain data');
+  }
+  const json = canonicalBrowserPayload(payload);
+  if (typeof json !== 'string' || json.length > BROWSER_ACTION_PAYLOAD_MAX_LENGTH) {
+    throw new Error('browser operation payload exceeds budget');
+  }
+  return json;
+}
