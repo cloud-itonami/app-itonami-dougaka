@@ -3,3 +3,4 @@ node_modules/
 .nbb/
 .DS_Store
 .cpcache/
+.agent-output/
