@@ -18,7 +18,7 @@
     "auto-publish": "node bin/dougaka-auto-publish.mjs",
     "generate:sdk": "node scripts/generate-sdk.mts",
     "check:semantic": "tsc --noEmit",
-    "test:semantic": "tsx --test test/semantic-studio.test.mts",
+    "test:semantic": "tsx --test test/semantic-studio.test.mts test/app-descriptor.test.mts",
     "build:semantic": "node scripts/build-semantic.mts"
   },
   "dependencies": {

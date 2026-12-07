@@ -1,0 +1,143 @@
+{
+  "schema": "kotoba.app.client-runtime.v1",
+  "target": "browser",
+  "profile": "trusted-page-v1",
+  "entry": "index.html",
+  "local-state": {
+    "adapter": "localstorage",
+    "schema": "itonami.dougaka.v1",
+    "version": 1
+  },
+  "workers": [],
+  "operations": [
+    {
+      "capability": "media/generation",
+      "service": "murakumo-generation",
+      "operation": "catalog",
+      "consent": "each-operation",
+      "data-categories": [],
+      "endpoint": {
+        "origin": "https://generation.murakumo.cloud",
+        "method": "GET",
+        "path": "/api/v1/generation/catalog"
+      }
+    },
+    {
+      "capability": "media/generation",
+      "service": "murakumo-generation",
+      "operation": "submit",
+      "consent": "each-operation",
+      "data-categories": [
+        "prompt",
+        "model",
+        "generation-settings",
+        "access-token"
+      ],
+      "endpoint": {
+        "origin": "https://generation.murakumo.cloud",
+        "method": "POST",
+        "path": "/api/v1/generation"
+      }
+    },
+    {
+      "capability": "media/generation",
+      "service": "murakumo-generation",
+      "operation": "status",
+      "consent": "each-operation",
+      "data-categories": [
+        "job-id",
+        "access-token"
+      ],
+      "endpoint": {
+        "origin": "https://generation.murakumo.cloud",
+        "method": "GET",
+        "path": "/api/v1/generation/jobs/:jobId"
+      }
+    },
+    {
+      "capability": "media/generation",
+      "service": "murakumo-generation",
+      "operation": "cancel",
+      "consent": "each-operation",
+      "data-categories": [
+        "job-id",
+        "access-token"
+      ],
+      "endpoint": {
+        "origin": "https://generation.murakumo.cloud",
+        "method": "DELETE",
+        "path": "/api/v1/generation/jobs/:jobId"
+      }
+    },
+    {
+      "capability": "media/generation",
+      "service": "murakumo-generation",
+      "operation": "artifact",
+      "consent": "each-operation",
+      "data-categories": [
+        "job-id",
+        "access-token"
+      ],
+      "endpoint": {
+        "origin": "https://generation.murakumo.cloud",
+        "method": "GET",
+        "path": "/api/v1/generation/jobs/:jobId/artifact"
+      }
+    },
+    {
+      "capability": "media/project",
+      "service": "dougaka-local",
+      "operation": "project",
+      "consent": "each-operation",
+      "data-categories": [
+        "project-name",
+        "project-settings"
+      ],
+      "endpoint": {
+        "origin": "https://local.itonami.cloud",
+        "browser-action": "project"
+      }
+    },
+    {
+      "capability": "media/project",
+      "service": "dougaka-local",
+      "operation": "brand-kit",
+      "consent": "each-operation",
+      "data-categories": [
+        "brand-name",
+        "brand-assets"
+      ],
+      "endpoint": {
+        "origin": "https://local.itonami.cloud",
+        "browser-action": "brand-kit"
+      }
+    },
+    {
+      "capability": "media/project",
+      "service": "dougaka-local",
+      "operation": "canvas",
+      "consent": "each-operation",
+      "data-categories": [
+        "canvas-state"
+      ],
+      "endpoint": {
+        "origin": "https://local.itonami.cloud",
+        "browser-action": "canvas"
+      }
+    },
+    {
+      "capability": "media/project",
+      "service": "dougaka-local",
+      "operation": "marketing",
+      "consent": "each-operation",
+      "data-categories": [
+        "marketing-copy",
+        "share-targets"
+      ],
+      "endpoint": {
+        "origin": "https://local.itonami.cloud",
+        "browser-action": "marketing"
+      }
+    }
+  ]
+}

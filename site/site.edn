@@ -20,7 +20,8 @@
                            :sha256 "7f760128c3a58098123c31ec3dd34b9c871932e3933f2c952facc4ab0e647212"}
                           {:from "src/kotoba-client-consent.css" :to "kotoba-client-consent.css"
                            :sha256 "eb1caab0619c5ca4428df637ae140bc3774582fa3f0b95a44bbd39b27b6b9086"}]}
- :modules [{:from "site/studio-contract.js" :to "studio-contract.js"}
+ :modules [{:from "app-descriptor.json" :to "app-descriptor.json"}
+           {:from "site/studio-contract.js" :to "studio-contract.js"}
            {:from "site/studio-i18n.js" :to "studio-i18n.js"}
            {:from "site/studio-core.js" :to "studio-core.js"}
            {:from "site/studio-local.js" :to "studio-local.js"}

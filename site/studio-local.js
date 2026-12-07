@@ -2,9 +2,11 @@
 // and marketing shapes held as caller JSON. No network and no Murakumo contact:
 // values live in the descriptor-declared localstorage adapter under schema
 // itonami.dougaka.v1. Storage is injected so node tests run without a browser.
+import { BROWSER_ACTION_PAYLOAD_MAX_LENGTH } from './studio-contract.js';
+
 export const LOCAL_SCHEMA = 'itonami.dougaka.v1';
 export const LOCAL_KEY_PREFIX = `${LOCAL_SCHEMA}/local/`;
-export const LOCAL_VALUE_MAX_CHARS = 262144;
+export const LOCAL_VALUE_MAX_CHARS = BROWSER_ACTION_PAYLOAD_MAX_LENGTH;
 export const DOMAINS = Object.freeze(['project', 'brand-kit', 'canvas', 'marketing']);
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);

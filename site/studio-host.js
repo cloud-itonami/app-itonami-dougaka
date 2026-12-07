@@ -3,8 +3,10 @@ import {
   createClientOperationBroker,
 } from './kotoba-client-runtime.js';
 import { installConsentDisplayFix } from './studio-consent.js';
-import { generationOrigin, hostSupportedOperations, localOrigin, localSelector, localService, requestedCapabilities,
-  runtimeDescriptor, selector } from './studio-contract.js';
+import {
+  assertBrowserActionPayloadBudget, generationOrigin, hostSupportedOperations, localOrigin, localSelector, localService,
+  requestedCapabilities, runtimeDescriptor, selector,
+} from './studio-contract.js';
 import {
   artifactDigest, artifactMediaInfo, buildGenerationRequest, jobIdFrom, jobStatusLabel, modelsFor, modes,
 } from './studio-core.js';
@@ -475,7 +477,9 @@ $('studio-local-save').addEventListener('click', event => run(event.currentTarge
   let value;
   try { value = JSON.parse($('studio-local-value').value || 'null'); }
   catch { throw new Error(t.errors.invalidJson); }
-  const result = await invokeLocal(domain, { mode: 'set', value });
+  const payload = { mode: 'set', value };
+  assertBrowserActionPayloadBudget(payload);
+  const result = await invokeLocal(domain, payload);
   if (!result?.ok) throw new Error(t.errors.localSaveFailed((result?.errors ?? ['unknown']).join(', ')));
   setLocalMessage(t.messages.localSaved(domain));
 }, { target: 'local' }));
