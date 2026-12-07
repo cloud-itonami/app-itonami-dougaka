@@ -19,7 +19,9 @@
     "generate:sdk": "node scripts/generate-sdk.mts",
     "check:semantic": "tsc --noEmit",
     "test:semantic": "tsx --test test/semantic-studio.test.mts test/app-descriptor.test.mts",
-    "build:semantic": "node scripts/build-semantic.mts"
+    "build:semantic": "node scripts/build-semantic.mts",
+    "osdk:parity": "node osdk/parity.mts",
+    "osdk:compile": "maker -i osdk/ontology.mts -o osdk/ontology.json"
   },
   "dependencies": {
     "@osdk/api": "2.95.0",
