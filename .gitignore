@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 .cpcache/
 .agent-output/
+
+# OSDK (Kanji #655 dual-maintenance): compiled IR
+osdk/ontology.json
