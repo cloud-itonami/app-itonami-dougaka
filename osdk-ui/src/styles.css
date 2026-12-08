@@ -1,93 +1,88 @@
-:root {
-  color-scheme: dark;
-  --bg: #0c0a18;
-  --surface: #151226;
-  --surface-2: #1f1b36;
-  --border: #2f2950;
-  --text: #f8fafc;
-  --muted: #a5b4fc;
-  --pink: #ec4899;
-  --violet: #8b5cf6;
-  --ok: #10b981;
-  --warn: #f59e0b;
-}
-
+/* Dougaka Studio — Computed Awai Network Washi & Sumi Tonmana (Bengara Vermilion accent) */
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
-  background: radial-gradient(circle at top left, #2e1065 0%, var(--bg) 55%);
-  color: var(--text);
+  font-family: var(--awai-font-sans);
+  font-synthesis: none;
+  background: var(--awai-paper);
+  color: var(--awai-ink);
   min-height: 100vh;
 }
-.studio-shell { max-width: 1240px; margin: 0 auto; padding: 20px; }
+.studio-shell { max-width: 1260px; margin: 0 auto; padding: 18px 22px 28px; }
 .topbar {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  padding: 16px 20px; background: rgba(21, 18, 38, 0.9);
-  border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 20px; background: var(--awai-card);
+  border: 1px solid var(--awai-line); border-radius: var(--awai-radius-lg); margin-bottom: 16px;
 }
 .brand { display: flex; align-items: center; gap: 14px; }
 .badge-icon {
-  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--pink), var(--violet));
-  font-weight: 800; font-size: 18px; color: #fff;
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--awai-card); border: 2px solid var(--awai-accent);
+  font-family: var(--awai-font-serif); font-weight: 700; font-size: 18px; color: var(--awai-accent);
 }
-.brand h1 { margin: 0; font-size: 21px; }
-.subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.brand h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; color: var(--awai-ink); }
+.subtitle { margin: 2px 0 0; font-size: 12px; color: var(--awai-ink-muted); }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .banner {
-  padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 14px;
-  background: rgba(236, 72, 153, 0.16); border: 1px solid rgba(236, 72, 153, 0.5);
+  padding: 11px 16px; border-radius: var(--awai-radius-md); margin-bottom: 16px; font-size: 13px; font-weight: 600;
+  background: var(--awai-ok-soft); color: var(--awai-ok); border: 1px solid var(--awai-line-strong);
 }
 .studio-grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
 @media (max-width: 860px) { .studio-grid { grid-template-columns: 1fr; } }
 .card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 16px; padding: 18px;
+  background: var(--awai-card); border: 1px solid var(--awai-line);
+  border-radius: var(--awai-radius-lg); padding: 18px;
 }
-.card h2 { margin: 0 0 12px; font-size: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 16px; font-weight: 650; color: var(--awai-ink); }
 .main-stage { display: flex; flex-direction: column; gap: 16px; }
 .stage-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .row-actions { display: flex; gap: 8px; }
 .viewport-canvas {
-  background: linear-gradient(160deg, #1e1b4b, #090714);
-  border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+  background: var(--awai-sidebar); border: 1px solid var(--awai-line);
+  border-radius: var(--awai-radius-md); padding: 18px;
 }
 .playhead-badge {
-  display: inline-block; font-size: 11px; letter-spacing: 0.04em;
-  padding: 4px 10px; border-radius: 999px; background: rgba(139, 92, 246, 0.25);
-  color: #ddd6fe; margin-bottom: 14px;
+  display: inline-block; font-size: 11px; letter-spacing: 0.04em; font-weight: 650;
+  padding: 4px 10px; border-radius: var(--awai-radius-pill);
+  background: var(--awai-card); color: var(--awai-ink); border: 1px solid var(--awai-line-strong);
+  margin-bottom: 14px;
 }
 .timeline-bars { display: flex; gap: 10px; flex-wrap: wrap; }
 .clip-bar {
-  flex: 1 1 200px; padding: 12px 14px; border-radius: 10px;
-  display: flex; flex-direction: column; gap: 4px; font-size: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex: 1 1 200px; padding: 12px 14px; border-radius: var(--awai-radius-md);
+  display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--awai-ink);
+  border: 1px solid var(--awai-line-strong);
 }
-.clip-0 { background: rgba(236, 72, 153, 0.22); }
-.clip-1 { background: rgba(139, 92, 246, 0.24); }
-.clip-2 { background: rgba(56, 189, 248, 0.22); }
+.clip-0 { background: var(--awai-accent-soft); }
+.clip-1 { background: var(--awai-ok-soft); }
+.clip-2 { background: var(--awai-info-soft); }
 .form-col { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .form-row { display: flex; gap: 10px; margin-bottom: 14px; }
 input {
-  flex: 1; background: var(--bg); color: var(--text);
-  border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+  flex: 1; background: var(--awai-card); color: var(--awai-ink);
+  border: 1px solid var(--awai-line-strong); border-radius: var(--awai-radius-sm);
+  padding: 10px 12px; font-size: 14px; min-height: var(--awai-touch-min);
 }
-.btn { border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
-.btn.primary { background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; }
-.btn.ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.btn {
+  border-radius: var(--awai-radius-sm); padding: 10px 15px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; min-height: var(--awai-touch-min);
+}
+.btn.primary { background: var(--awai-accent); color: var(--awai-accent-ink); border-color: var(--awai-accent); }
+.btn.primary:hover { background: var(--awai-accent-hover); }
+.btn.ghost { background: var(--awai-surface); border-color: var(--awai-line-strong); color: var(--awai-ink); }
 .project-list, .job-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .project-item {
-  width: 100%; text-align: left; padding: 12px; border-radius: 12px; cursor: pointer;
-  background: var(--surface-2); border: 1px solid transparent; color: var(--text);
+  width: 100%; text-align: left; padding: 12px; border-radius: var(--awai-radius-md); cursor: pointer;
+  background: var(--awai-surface); border: 1px solid var(--awai-line); color: var(--awai-ink);
 }
-.project-item.selected { border-color: var(--pink); background: rgba(236, 72, 153, 0.14); }
+.project-item.selected { border-color: var(--awai-accent); background: var(--awai-accent-soft); }
 .job-row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+  padding: 12px 14px; border-radius: var(--awai-radius-md);
+  background: var(--awai-surface); border: 1px solid var(--awai-line);
 }
-.row-title { font-weight: 600; font-size: 14px; }
-.row-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
-.pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.pill.ok { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
-.pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+.row-title { font-weight: 600; font-size: 14px; color: var(--awai-ink); }
+.row-meta { font-size: 12px; color: var(--awai-ink-muted); margin-top: 3px; }
+.pill { padding: 4px 10px; border-radius: var(--awai-radius-pill); font-size: 12px; font-weight: 650; }
+.pill.ok { background: var(--awai-ok-soft); color: var(--awai-ok); border: 1px solid var(--awai-line); }
+.pill.warn { background: var(--awai-warn-soft); color: var(--awai-warn); border: 1px solid var(--awai-line); }
