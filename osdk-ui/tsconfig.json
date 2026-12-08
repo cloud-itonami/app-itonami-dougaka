@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "paths": {
+      "@itonami/dougaka-sdk": ["../sdk/index.ts"],
+      "@osdk/client": ["./node_modules/@osdk/client"],
+      "@osdk/api": ["./node_modules/@osdk/api"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}
