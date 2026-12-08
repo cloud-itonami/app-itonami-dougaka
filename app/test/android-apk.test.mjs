@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -36,6 +36,7 @@ function buildWithLibrary(t, {
     `${genMain}/java/network/itonami/dougaka`,
     `${genMain}/res/values`,
     `${genMain}/res/values-night`,
+    `${genMain}/res/drawable-v24`,
   ]) {
     mkdirSync(join(app, dir), { recursive: true });
   }
@@ -51,6 +52,9 @@ function buildWithLibrary(t, {
   ]) {
     copyFileSync(new URL(`../${file}`, import.meta.url), join(app, file));
   }
+  cpSync(new URL("../android/res", import.meta.url), join(app, "android/res"), { recursive: true });
+  writeFileSync(join(app, `${genMain}/res/drawable-v24/ic_launcher_foreground.xml`), "<vector/>\n");
+  writeFileSync(join(app, `${genMain}/res/values/ic_launcher_background.xml`), "<resources><color name=\"ic_launcher_background\">#FFFFFF</color></resources>\n");
   writeFileSync(join(app, `${genMain}/AndroidManifest.xml`), manifestXml ?? `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application android:theme="@style/Theme.dougaka_app">
     <activity android:name=".MainActivity" android:configChanges="${manifestConfigChanges}" />
@@ -104,6 +108,17 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
     themesNight: readFileSync(join(app, `${genMain}/res/values-night/themes.xml`), "utf8"),
     stringsDefault: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values/strings.xml`), "utf8") : "",
     stringsJa: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values-ja/strings.xml`), "utf8") : "",
+    adaptiveIconXml: result.status === 0 && existsSync(join(app, `${genMain}/res/mipmap-anydpi-v26/ic_launcher.xml`))
+      ? readFileSync(join(app, `${genMain}/res/mipmap-anydpi-v26/ic_launcher.xml`), "utf8")
+      : "",
+    adaptiveRoundIconXml: result.status === 0 && existsSync(join(app, `${genMain}/res/mipmap-anydpi-v26/ic_launcher_round.xml`))
+      ? readFileSync(join(app, `${genMain}/res/mipmap-anydpi-v26/ic_launcher_round.xml`), "utf8")
+      : "",
+    staleDrawableV24Exists: existsSync(join(app, `${genMain}/res/drawable-v24/ic_launcher_foreground.xml`)),
+    staleValuesBgExists: existsSync(join(app, `${genMain}/res/values/ic_launcher_background.xml`)),
+    installedXxxhdpiLauncherSha: result.status === 0 && existsSync(join(app, `${genMain}/res/mipmap-xxxhdpi/ic_launcher.png`))
+      ? createHash("sha256").update(readFileSync(join(app, `${genMain}/res/mipmap-xxxhdpi/ic_launcher.png`))).digest("hex")
+      : "",
   };
 }
 
@@ -209,14 +224,95 @@ test("dark-surface Android config aligns with studio.css background and awai-sys
   assert.ok(xml.includes('<item name="android:windowLightStatusBar">false</item>'), "dark theme enforces light status-bar icons");
 });
 
-test("build:android installs English default and Japanese overlay strings.xml resources", (t) => {
+test("build:android installs English default and concise 1-line Japanese overlay strings.xml resources", (t) => {
   const result = buildWithLibrary(t, {
     args: ["aarch64", "release"], abi: "arm64-v8a", variant: "release", bytes: elf64(183),
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stringsDefault.includes('<string name="app_name">Dougaka Studio</string>'));
+  for (const key of ["app_name", "title_activity_main", "main_activity_title"]) {
+    assert.ok(
+      result.stringsDefault.includes(`<string name="${key}">Dougaka Studio</string>`),
+      `values/strings.xml sets ${key} to Dougaka Studio`,
+    );
+  }
   assert.ok(!/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(result.stringsDefault), "default Android strings.xml must not contain Japanese");
-  assert.ok(result.stringsJa.includes('Itonami メディア制作'), "values-ja/strings.xml carries localized Japanese title");
+
+  for (const key of ["app_name", "title_activity_main", "main_activity_title"]) {
+    const m = result.stringsJa.match(new RegExp(`<string name="${key}">([^<]+)</string>`));
+    assert.ok(m, `values-ja/strings.xml defines ${key}`);
+    const value = m[1].trim();
+    assert.equal(value, "動画家", `values-ja/strings.xml ${key} uses concise 1-line launcher name`);
+    assert.ok(value.length <= 16, `values-ja/strings.xml ${key} stays concise (${value.length} <= 16 chars)`);
+    assert.ok(!/[—–\-]/.test(value), `values-ja/strings.xml ${key} must not include a long subtitle or em-dash`);
+  }
+});
+
+test("build:android installs distinct Dougaka Studio adaptive + mipmap launcher icons and rejects stock Tauri placeholders", (t) => {
+  const STOCK_TAURI_AND_PLACEHOLDER_SHA256 = new Set([
+    "75322a261ba38a23a25647af0d1298f204f3b3fafd317b8122a1b9a1f38284ff", // stock Tauri mdpi
+    "25736959f45540bde3b5e290fc16831406baf1a74efa68eb89307742883badb0", // stock Tauri hdpi
+    "418925a2a1f43ecf7476602946f1a61e89369cb05392f42e8c11c9f4f1a7fad5", // stock Tauri xhdpi
+    "3d5c0543d417392a6e5c8aeb020a80501b1ae7f3cb1f75cbe187697e376fd3b8", // stock Tauri xxhdpi
+    "3345609b7c1c2f14a2d6d15553e8e86e7ddc01089abec3fcb3f1d437d3f5acee", // stock Tauri xxxhdpi (compiled)
+    "dae1ff05b101efea50e4b622fe6a3af8ba8f761162fa7c4fd864adc7cb39eeac", // stock Tauri xxxhdpi (source)
+    "01a62d08c04839deb9623e2e214e81df8818e821043e45a397d5b58d6c3e1467", // former 2641 placeholder icon.png
+  ]);
+
+  const readPngSize = (url) => {
+    const buf = readFileSync(url);
+    assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${url.pathname} is valid PNG`);
+    assert.equal(buf.subarray(12, 16).toString("ascii"), "IHDR", `${url.pathname} has IHDR chunk`);
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), sha256: createHash("sha256").update(buf).digest("hex") };
+  };
+
+  // Verify committed adaptive icon XMLs
+  const bgXml = readFileSync(new URL("../android/res/drawable/ic_launcher_background.xml", import.meta.url), "utf8");
+  const fgXml = readFileSync(new URL("../android/res/drawable/ic_launcher_foreground.xml", import.meta.url), "utf8");
+  const monoXml = readFileSync(new URL("../android/res/drawable/ic_launcher_monochrome.xml", import.meta.url), "utf8");
+  assert.ok(bgXml.includes("#1A1525"), "adaptive icon background uses Dougaka dark-plum Studio palette #1A1525");
+  assert.ok(fgXml.includes("#9B7BFF") && fgXml.includes("#FFFFFF"), "adaptive icon foreground uses Studio violet #9B7BFF and white play-prism");
+  assert.ok(monoXml.includes("#FFFFFF"), "adaptive monochrome icon provides white silhouette");
+
+  // Verify all 5 Android density mipmaps + desktop src-tauri icon
+  const densities = [
+    ["mipmap-mdpi", 48, 108],
+    ["mipmap-hdpi", 72, 162],
+    ["mipmap-xhdpi", 96, 216],
+    ["mipmap-xxhdpi", 144, 324],
+    ["mipmap-xxxhdpi", 192, 432],
+  ];
+  for (const [dir, legacyPx, fgPx] of densities) {
+    for (const [file, expectedPx] of [
+      ["ic_launcher.png", legacyPx],
+      ["ic_launcher_round.png", legacyPx],
+      ["ic_launcher_foreground.png", fgPx],
+    ]) {
+      const info = readPngSize(new URL(`../android/res/${dir}/${file}`, import.meta.url));
+      assert.equal(info.width, expectedPx, `${dir}/${file} width`);
+      assert.equal(info.height, expectedPx, `${dir}/${file} height`);
+      assert.ok(!STOCK_TAURI_AND_PLACEHOLDER_SHA256.has(info.sha256), `${dir}/${file} must not match stock Tauri placeholder`);
+    }
+  }
+  const desktopIcon = readPngSize(new URL("../src-tauri/icons/icon.png", import.meta.url));
+  assert.equal(desktopIcon.width, 512, "src-tauri/icons/icon.png width");
+  assert.equal(desktopIcon.height, 512, "src-tauri/icons/icon.png height");
+  assert.ok(!STOCK_TAURI_AND_PLACEHOLDER_SHA256.has(desktopIcon.sha256), "src-tauri/icons/icon.png must not match stock/legacy placeholder");
+
+  // Verify build:android installs adaptive XMLs, mipmaps, manifest icon attrs, and removes stale template files
+  const result = buildWithLibrary(t, {
+    args: ["aarch64", "release"], abi: "arm64-v8a", variant: "release", bytes: elf64(183),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const appTag = result.manifest.match(/<application\b[^>]*>/)?.[0] ?? "";
+  assert.match(appTag, /\bandroid:icon="@mipmap\/ic_launcher"/);
+  assert.match(appTag, /\bandroid:roundIcon="@mipmap\/ic_launcher_round"/);
+  assert.ok(result.adaptiveIconXml.includes("@drawable/ic_launcher_background"), "ic_launcher.xml references background");
+  assert.ok(result.adaptiveIconXml.includes("@drawable/ic_launcher_foreground"), "ic_launcher.xml references foreground");
+  assert.ok(result.adaptiveRoundIconXml.includes("@drawable/ic_launcher_foreground"), "ic_launcher_round.xml references foreground");
+  assert.equal(result.staleDrawableV24Exists, false, "stale drawable-v24/ic_launcher_foreground.xml is removed");
+  assert.equal(result.staleValuesBgExists, false, "stale values/ic_launcher_background.xml is removed");
+  const expectedXxxhdpi = readPngSize(new URL("../android/res/mipmap-xxxhdpi/ic_launcher.png", import.meta.url)).sha256;
+  assert.equal(result.installedXxxhdpiLauncherSha, expectedXxxhdpi, "installed xxxhdpi ic_launcher.png matches committed Dougaka icon");
 });
 
 test("build:android patches AndroidManifest.xml with allowBackup=false, usesCleartextTraffic=false, and strips hardcoded debuggable", (t) => {

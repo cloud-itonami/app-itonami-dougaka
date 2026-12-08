@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dougaka Studio</string>
-    <string name="title_activity_main">Dougaka Studio — Itonami メディア制作</string>
-    <string name="main_activity_title">Dougaka Studio — Itonami メディア制作</string>
+    <string name="app_name">動画家</string>
+    <string name="title_activity_main">動画家</string>
+    <string name="main_activity_title">動画家</string>
 </resources>

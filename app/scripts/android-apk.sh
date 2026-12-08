@@ -78,12 +78,22 @@ function removeAttr(tag, name) {
   return tag.replace(attrRe, "");
 }
 let appTag = match[0];
+appTag = setAttr(appTag, "android:icon", "@mipmap/ic_launcher");
+appTag = setAttr(appTag, "android:roundIcon", "@mipmap/ic_launcher_round");
 appTag = setAttr(appTag, "android:allowBackup", "false");
 appTag = setAttr(appTag, "android:usesCleartextTraffic", "false");
 appTag = removeAttr(appTag, "android:debuggable");
 const updated = xml.replace(appTagRe, () => appTag);
 fs.writeFileSync(manifestPath, updated, "utf8");
 const verifyTag = fs.readFileSync(manifestPath, "utf8").match(appTagRe)?.[0] ?? "";
+if (!/\bandroid:icon="@mipmap\/ic_launcher"/.test(verifyTag)) {
+  console.error("AndroidManifest.xml failed verification: missing android:icon=\"@mipmap/ic_launcher\" on <application>");
+  process.exit(1);
+}
+if (!/\bandroid:roundIcon="@mipmap\/ic_launcher_round"/.test(verifyTag)) {
+  console.error("AndroidManifest.xml failed verification: missing android:roundIcon=\"@mipmap/ic_launcher_round\" on <application>");
+  process.exit(1);
+}
 if (!/\bandroid:allowBackup="false"/.test(verifyTag)) {
   console.error("AndroidManifest.xml failed verification: missing android:allowBackup=\"false\" on <application>");
   process.exit(1);
@@ -121,6 +131,16 @@ sed "s/__THEME__/$theme_name/g" "$root/android/themes.xml" > "$themes_night"
 # so en-US system locale never inherits Japanese launcher/activity labels.
 cp "$root/android/strings.xml" "$gen/res/values/strings.xml"
 cp "$root/android/strings-ja.xml" "$gen/res/values-ja/strings.xml"
+# Apply committed Dougaka Studio adaptive + legacy mipmap launcher icons (AWAI-4258)
+# and remove any stock Tauri/Android template icon resources from tauri android init.
+rm -rf "$gen/res/mipmap-anydpi-v26"
+rm -f "$gen/res/drawable/ic_launcher"*.xml "$gen/res/drawable-v24/ic_launcher"*.xml "$gen/res/values/ic_launcher_background.xml"
+for d in "$gen/res"/mipmap-*; do
+  if [ -d "$d" ]; then
+    rm -f "$d"/ic_launcher*.png "$d"/ic_launcher*.webp
+  fi
+done
+cp -R "$root/android/res/." "$gen/res/"
 # AGP packages incrementally into the old APK and keeps the space of replaced entries; start from none.
 rm -rf "$root/src-tauri/gen/android/app/build/outputs/apk" "$root/src-tauri/gen/android/app/build/intermediates/apk"
 node_modules/.bin/tauri android build --apk --target "$target" --ci "$@"
