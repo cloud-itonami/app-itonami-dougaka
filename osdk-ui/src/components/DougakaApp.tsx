@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useObservableClient, useOsdkAction, useOsdkObjects } from "@osdk/react";
+import { useAwaiDesignSystem, type AwaiThemeSelection } from "../awai-theme-runtime";
 import {
   ClipRenderJob,
   VideoProject,
@@ -11,6 +12,7 @@ import {
 type Locale = "ja" | "en";
 
 export function DougakaApp() {
+  const awaiDs = useAwaiDesignSystem("Asa");
   const [locale, setLocale] = useState<Locale>("ja");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("proj-awai-launch-01");
   const [newTitle, setNewTitle] = useState("");
@@ -91,6 +93,35 @@ export function DougakaApp() {
           </div>
         </div>
         <div className="topbar-actions">
+          <div className="awai-theme-switcher" role="group" aria-label={t("朝・昼・夜テーマ (OSDK)", "Asa / Hiru / Yoru Theme (OSDK)")}>
+            {(
+              [
+                ["Asa", t("朝", "Asa")],
+                ["Hiru", t("昼", "Hiru")],
+                ["Yoru", t("夜", "Yoru")],
+                ["Auto", t("自動", "Auto")],
+              ] as Array<[AwaiThemeSelection, string]>
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                className="awai-theme-pill"
+                aria-pressed={awaiDs.selection === mode}
+                onClick={() => awaiDs.setThemeSelection(mode)}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="awai-theme-pill"
+              aria-pressed={awaiDs.motion === "reduced"}
+              title={t("アニメーション軽減", "Toggle reduced motion")}
+              onClick={awaiDs.toggleReducedMotion}
+            >
+              {awaiDs.motion === "reduced" ? t("静止", "Still") : t("動", "Motion")}
+            </button>
+          </div>
           <span className="pill ok">OSDK React · VideoProject / ClipRenderJob</span>
           <button
             type="button"
