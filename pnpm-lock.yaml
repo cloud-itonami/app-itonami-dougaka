@@ -30,6 +30,9 @@ importers:
       esbuild:
         specifier: 0.27.0
         version: 0.27.0
+      playwright-core:
+        specifier: 1.65.1
+        version: 1.65.1
       tsx:
         specifier: 4.21.0
         version: 4.21.0
@@ -474,6 +477,11 @@ packages:
 
   path-case@3.0.4:
     resolution: {integrity: sha512-qO4qCFjXqVTrcbPt/hQfhTQ+VhFsqNKOPtytgNKkKxSoEp3XPUQ8ObFuePylOIok5gjn69ry8XiULxCwot3Wfg==}
+
+  playwright-core@1.65.1:
+    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   prettier@3.10.2:
     resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
@@ -1087,6 +1095,8 @@ snapshots:
     dependencies:
       dot-case: 3.0.4
       tslib: 2.6.3
+
+  playwright-core@1.65.1: {}
 
   prettier@3.10.2: {}
 

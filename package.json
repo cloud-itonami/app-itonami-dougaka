@@ -8,6 +8,8 @@
   "description": "dougaka — Itonami の画像・動画・音声制作 dapp",
   "scripts": {
     "test": "kbb --backend sci --classpath src:test:../../kotoba-lang/text/src test/run_tests.cljc && node --test test/studio.test.mjs test/studio-i18n.test.js test/studio-local.test.mjs test/consent-display.test.mjs test/generation-mcp.test.mjs test/auto-publish.test.mjs",
+    "test:browser": "node --test test/*.browser.js",
+    "build": "pnpm --dir app run build",
     "check:guest": "../../kotoba-lang/amu/bin/amu check aiueos/dougaka_core.cljc",
     "test:guest": "../../kotoba-lang/amu/bin/amu test aiueos/dougaka_core.cljc",
     "build:guest": "../../kotoba-lang/amu/bin/amu compile aiueos/dougaka_core.cljc --target wasm32-browser --output aiueos/dougaka_core.wasm",
@@ -33,6 +35,7 @@
     "@osdk/maker": "0.94.0",
     "@types/node": "24.13.2",
     "esbuild": "0.27.0",
+    "playwright-core": "1.65.1",
     "tsx": "4.21.0",
     "typescript": "5.9.3"
   }

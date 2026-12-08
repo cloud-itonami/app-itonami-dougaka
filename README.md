@@ -152,6 +152,7 @@ git diff --no-index -- sdk .agent-output/sdk-check/sdk
 pnpm run check:semantic
 pnpm run test:semantic
 pnpm --dir app run build
+pnpm run build && pnpm run test:browser  # Headless Chrome の runtime UI テスト（app/dist/）
 ```
 
 west レイアウト（`<root>/cloud-itonami/app-itonami-dougaka` の隣に `<root>/kotoba-lang/…`）を前提にする。
