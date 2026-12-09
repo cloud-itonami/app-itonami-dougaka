@@ -1,0 +1,88 @@
+/* Dougaka Studio — Computed Awai Network Washi & Sumi Tonmana (Bengara Vermilion accent) */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--awai-font-sans);
+  font-synthesis: none;
+  background: var(--awai-paper);
+  color: var(--awai-ink);
+  min-height: 100vh;
+}
+.studio-shell { max-width: 1260px; margin: 0 auto; padding: 18px 22px 28px; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 20px; background: var(--awai-card);
+  border: 1px solid var(--awai-line); border-radius: var(--awai-radius-lg); margin-bottom: 16px;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.badge-icon {
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--awai-card); border: 2px solid var(--awai-accent);
+  font-family: var(--awai-font-serif); font-weight: 700; font-size: 18px; color: var(--awai-accent);
+}
+.brand h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; color: var(--awai-ink); }
+.subtitle { margin: 2px 0 0; font-size: 12px; color: var(--awai-ink-muted); }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.banner {
+  padding: 11px 16px; border-radius: var(--awai-radius-md); margin-bottom: 16px; font-size: 13px; font-weight: 600;
+  background: var(--awai-ok-soft); color: var(--awai-ok); border: 1px solid var(--awai-line-strong);
+}
+.studio-grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
+@media (max-width: 860px) { .studio-grid { grid-template-columns: 1fr; } }
+.card {
+  background: var(--awai-card); border: 1px solid var(--awai-line);
+  border-radius: var(--awai-radius-lg); padding: 18px;
+}
+.card h2 { margin: 0 0 12px; font-size: 16px; font-weight: 650; color: var(--awai-ink); }
+.main-stage { display: flex; flex-direction: column; gap: 16px; }
+.stage-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.row-actions { display: flex; gap: 8px; }
+.viewport-canvas {
+  background: var(--awai-sidebar); border: 1px solid var(--awai-line);
+  border-radius: var(--awai-radius-md); padding: 18px;
+}
+.playhead-badge {
+  display: inline-block; font-size: 11px; letter-spacing: 0.04em; font-weight: 650;
+  padding: 4px 10px; border-radius: var(--awai-radius-pill);
+  background: var(--awai-card); color: var(--awai-ink); border: 1px solid var(--awai-line-strong);
+  margin-bottom: 14px;
+}
+.timeline-bars { display: flex; gap: 10px; flex-wrap: wrap; }
+.clip-bar {
+  flex: 1 1 200px; padding: 12px 14px; border-radius: var(--awai-radius-md);
+  display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--awai-ink);
+  border: 1px solid var(--awai-line-strong);
+}
+.clip-0 { background: var(--awai-accent-soft); }
+.clip-1 { background: var(--awai-ok-soft); }
+.clip-2 { background: var(--awai-info-soft); }
+.form-col { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.form-row { display: flex; gap: 10px; margin-bottom: 14px; }
+input {
+  flex: 1; background: var(--awai-card); color: var(--awai-ink);
+  border: 1px solid var(--awai-line-strong); border-radius: var(--awai-radius-sm);
+  padding: 10px 12px; font-size: 14px; min-height: var(--awai-touch-min);
+}
+.btn {
+  border-radius: var(--awai-radius-sm); padding: 10px 15px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; min-height: var(--awai-touch-min);
+}
+.btn.primary { background: var(--awai-accent); color: var(--awai-accent-ink); border-color: var(--awai-accent); }
+.btn.primary:hover { background: var(--awai-accent-hover); }
+.btn.ghost { background: var(--awai-surface); border-color: var(--awai-line-strong); color: var(--awai-ink); }
+.project-list, .job-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.project-item {
+  width: 100%; text-align: left; padding: 12px; border-radius: var(--awai-radius-md); cursor: pointer;
+  background: var(--awai-surface); border: 1px solid var(--awai-line); color: var(--awai-ink);
+}
+.project-item.selected { border-color: var(--awai-accent); background: var(--awai-accent-soft); }
+.job-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: var(--awai-radius-md);
+  background: var(--awai-surface); border: 1px solid var(--awai-line);
+}
+.row-title { font-weight: 600; font-size: 14px; color: var(--awai-ink); }
+.row-meta { font-size: 12px; color: var(--awai-ink-muted); margin-top: 3px; }
+.pill { padding: 4px 10px; border-radius: var(--awai-radius-pill); font-size: 12px; font-weight: 650; }
+.pill.ok { background: var(--awai-ok-soft); color: var(--awai-ok); border: 1px solid var(--awai-line); }
+.pill.warn { background: var(--awai-warn-soft); color: var(--awai-warn); border: 1px solid var(--awai-line); }
