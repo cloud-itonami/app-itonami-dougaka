@@ -63,19 +63,22 @@ root.innerHTML = `<div class="studio-shell">
   <nav class="studio-tabs" aria-label="制作モード"></nav>
   <div class="studio-grid"><section class="studio-card studio-compose" aria-label="生成設定">
     <div class="studio-card-head"><h2 id="studio-mode-title">画像をつくる</h2><span id="studio-model-count"></span></div>
-    <div class="studio-control"><label for="studio-token">Murakumo access token</label>
-      <div class="studio-inline"><input id="studio-token" type="password" autocomplete="off" spellcheck="false" placeholder="このタブだけで保持">
-      <button id="studio-connect" type="button">設定</button><button id="studio-disconnect" type="button">解除</button></div>
-      <small>トークンは保存しません。外部操作の前に送信先と内容を確認できます。</small></div>
+    <div class="studio-control"><label id="studio-prompt-label" for="studio-prompt">プロンプト</label>
+      <textarea id="studio-prompt" rows="7" maxlength="12000" placeholder="被写体、動き、光、画角を記述"></textarea></div>
     <div class="studio-control"><label for="studio-model">モデル</label>
       <div class="studio-inline"><select id="studio-model"><option value="">カタログを読み込んでください</option></select>
       <button id="studio-catalog" type="button">モデルを更新</button></div></div>
-    <div class="studio-control"><label id="studio-prompt-label" for="studio-prompt">プロンプト</label>
-      <textarea id="studio-prompt" rows="7" maxlength="12000" placeholder="被写体、動き、光、画角を記述"></textarea></div>
     <div class="studio-settings"><div class="studio-control"><label for="studio-aspect">画面比</label>
       <select id="studio-aspect"><option value="16:9">横 16:9</option><option value="9:16">縦 9:16</option><option value="1:1">正方形 1:1</option></select></div>
       <div class="studio-control"><label for="studio-seconds">長さ（秒）</label><input id="studio-seconds" type="number" min="1" max="120" value="4"></div>
       <div class="studio-control"><label for="studio-seed">seed</label><input id="studio-seed" type="number" min="0" max="2147483647" value="0"></div></div>
+    <details class="studio-connection">
+      <summary id="studio-connection-label">Murakumo 接続設定</summary>
+    <div class="studio-control"><label for="studio-token">Murakumo アクセストークン</label>
+      <div class="studio-inline"><input id="studio-token" type="password" autocomplete="off" spellcheck="false" placeholder="このタブだけで使用">
+      <button id="studio-connect" type="button">設定</button><button id="studio-disconnect" type="button">解除</button></div>
+      <small>トークンは保存しません。外部操作の前に送信先と内容を確認できます。</small></div>
+    </details>
     <button id="studio-generate" class="studio-primary" type="button">生成ジョブを送る</button>
     <p id="studio-message" class="studio-message" role="status">モデルカタログを読み込むと制作を始められます。</p>
   </section><section class="studio-card studio-results" aria-label="ジョブと作品">
@@ -177,6 +180,7 @@ function renderMode() {
     select.value = preferred?.id ?? '';
   }
   $('studio-model-count').textContent = `${models.filter(model => ['production', 'verified'].includes(model.status)).length} 候補モデル`;
+  $('studio-connection-label').textContent = state.token ? 'Murakumo 接続設定 · トークン設定済み' : 'Murakumo 接続設定 · 未設定';
   $('studio-generate').disabled = !select.value || !state.token;
 }
 
