@@ -27,7 +27,7 @@ export NDK_HOME=$HOME/Library/Android/sdk/ndk/27.0.12077973
 npm ci            # in app/
 npm run build     # static build into app/dist/
 npm test          # build + node --test (vendor pins, dist contents, CSP)
-npm run build:android   # scripts/android-apk.sh: init + debug APK (aarch64)
+npm run build:android   # scripts/android-apk.mts: init + debug APK (aarch64)
 npm run build:android -- x86_64 debug    # Desktop QA APK
 npm run build:android -- x86_64 release  # Desktop release-build input for signing
 npm run build:android -- aarch64 release

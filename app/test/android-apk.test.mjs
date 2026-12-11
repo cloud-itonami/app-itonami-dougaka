@@ -47,7 +47,7 @@ function buildWithLibrary(t, {
     "android/themes.xml",
     "android/strings.xml",
     "android/strings-ja.xml",
-    "scripts/android-apk.sh",
+    "scripts/android-apk.mts",
     "scripts/verify-apk-library.mjs",
   ]) {
     copyFileSync(new URL(`../${file}`, import.meta.url), join(app, file));
