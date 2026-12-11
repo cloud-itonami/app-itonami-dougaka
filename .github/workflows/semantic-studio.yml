@@ -33,4 +33,4 @@ jobs:
       - run: pnpm run test:semantic
       - run: pnpm exec node --test test/{studio,studio-local,consent-display,generation-mcp,auto-publish}.test.mjs
       - run: pnpm --dir app run build
-      - run: pnpm exec node --test app/test/*.test.mjs
+      - run: pnpm exec node --test app/test/*.test.mjs app/test/*.test.mts

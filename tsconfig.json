@@ -7,5 +7,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["ontology", "sdk", "semantic", "scripts/*.mts", "test/*.mts"]
+  "include": ["ontology", "sdk", "semantic", "scripts/*.mts", "test/*.mts", "app/scripts/*.mts", "app/test/*.mts"]
 }
