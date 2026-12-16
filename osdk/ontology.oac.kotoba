@@ -1,0 +1,142 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-dougaka
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.dougakamediaassembly.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "cloud-itonami/app-itonami-dougaka")
+  (:iri-base "https://itonami.cloud/ns/dougaka-media-assembly#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :dougaka-media-assembly/TimelinePlan
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/planId)
+    (:required [:dougaka-media-assembly/planId :dougaka-media-assembly/title :dougaka-media-assembly/segmentCount :dougaka-media-assembly/totalDurationSeconds :dougaka-media-assembly/isBrowserLocal])
+    (:invariant "timelinePlan.isBrowserLocal == true => timelinePlan.renderGraphSpecs.all(s => s.isServerSide == false)")
+    (:meaning "Enforces that a TimelinePlan with isBrowserLocal=true must not reference any external service endpoint in its render graph."))
+
+  (class :dougaka-media-assembly/WasmGuestArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/artifactId)
+    (:required [:dougaka-media-assembly/artifactId :dougaka-media-assembly/sourceSha256 :dougaka-media-assembly/targetTriple :dougaka-media-assembly/outputPath :dougaka-media-assembly/isPublicationReady :dougaka-media-assembly/compiledAt :dougaka-media-assembly/moduleId :dougaka-media-assembly/vendorId])
+    (:invariant "publicationRecord.isVerified == true => publicationRecord.fileCount > 0")
+    (:meaning "Ensures that a PublicationRecord cannot be marked verified unless its fileCount matches the expected bundle size."))
+
+  (class :dougaka-media-assembly/PublicationRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/publicationId)
+    (:required [:dougaka-media-assembly/publicationId :dougaka-media-assembly/cid :dougaka-media-assembly/fileCount :dougaka-media-assembly/isVerified :dougaka-media-assembly/publishedAt :dougaka-media-assembly/endpointDomain :dougaka-media-assembly/artifactId :dougaka-media-assembly/graphSpecId])
+    (:invariant "wasmGuestArtifact.sourceSha256 != null && wasmGuestArtifact.sourceSha256.length == 64")
+    (:meaning "Guarantees that every WASM guest artifact traces back to a source module with a recorded SHA-256 hash."))
+
+  (class :dougaka-media-assembly/RenderGraphSpec
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/graphSpecId)
+    (:required [:dougaka-media-assembly/graphSpecId :dougaka-media-assembly/codec :dougaka-media-assembly/resolutionWidth :dougaka-media-assembly/resolutionHeight :dougaka-media-assembly/audioSampleRate :dougaka-media-assembly/isServerSide :dougaka-media-assembly/planId])
+    (:invariant "vendorDependency.licenseIdentifier != null && vendorDependency.licenseIdentifier.startsWith('SPDX-') == false || vendorDependency.licenseIde")
+    (:meaning "Requires that every pinned vendor dependency has a valid SPDX license identifier recorded."))
+
+  (class :dougaka-media-assembly/VendorDependency
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/vendorId)
+    (:required [:dougaka-media-assembly/vendorId :dougaka-media-assembly/packageName :dougaka-media-assembly/pinnedVersion :dougaka-media-assembly/licenseIdentifier :dougaka-media-assembly/isVerified :dougaka-media-assembly/pinnedAt])
+    (:invariant "renderGraphSpec.resolutionWidth > 0 && renderGraphSpec.resolutionHeight > 0")
+    (:meaning "Ensures render graph specifications always have positive resolution dimensions."))
+
+  (class :dougaka-media-assembly/AiueosCoreModule
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :dougaka-media-assembly/moduleId)
+    (:required [:dougaka-media-assembly/moduleId :dougaka-media-assembly/sourcePath :dougaka-media-assembly/functionCount :dougaka-media-assembly/isDualMaintenance :dougaka-media-assembly/lastModifiedAt :dougaka-media-assembly/dependencyFloor])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "The core ClojureScript module (dougaka_core.cljc) providing pure functions for value models, ingestion, and export shared between kbb and browser."))
+
+  (relation :dougaka-media-assembly/timelinePlanHasRenderGraph
+    (:from :dougaka-media-assembly/TimelinePlan)
+    (:to :dougaka-media-assembly/RenderGraphSpec)
+    (:foreign-key :dougaka-media-assembly/planId))
+
+  (relation :dougaka-media-assembly/wasmGuestArtifactHasPublication
+    (:from :dougaka-media-assembly/WasmGuestArtifact)
+    (:to :dougaka-media-assembly/PublicationRecord)
+    (:foreign-key :dougaka-media-assembly/artifactId))
+
+  (relation :dougaka-media-assembly/aiueosCoreModuleCompilesToWasm
+    (:from :dougaka-media-assembly/AiueosCoreModule)
+    (:to :dougaka-media-assembly/WasmGuestArtifact)
+    (:foreign-key :dougaka-media-assembly/moduleId))
+
+  (relation :dougaka-media-assembly/vendorDependencySupportsArtifact
+    (:from :dougaka-media-assembly/VendorDependency)
+    (:to :dougaka-media-assembly/WasmGuestArtifact)
+    (:foreign-key :dougaka-media-assembly/vendorId))
+
+  (relation :dougaka-media-assembly/renderGraphSpecUsedByPublication
+    (:from :dougaka-media-assembly/RenderGraphSpec)
+    (:to :dougaka-media-assembly/PublicationRecord)
+    (:foreign-key :dougaka-media-assembly/graphSpecId))
+
+  (cross-relation :dougaka-media-assembly/dougakaMediaAssemblyToRepositoryAnchor
+    (:from :dougaka-media-assembly/TimelinePlan)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :dougaka-media-assembly/repositoryAnchorId))
+
+  (cross-relation :dougaka-media-assembly/dougakaMediaAssemblyToCanonicalParent
+    (:from :dougaka-media-assembly/TimelinePlan)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :dougaka-media-assembly/canonicalTargetId))
+
+  (action :dougaka-media-assembly/create-timeline-plan
+    (:target :dougaka-media-assembly/TimelinePlan)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new browser-local timeline plan with initial segment configuration and marks it as browser-local execution."))
+
+  (action :dougaka-media-assembly/publish-wasm-artifact
+    (:target :dougaka-media-assembly/WasmGuestArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a WASM guest artifact as publication-ready and triggers the IPFS/Kubo pinning workflow."))
+
+  (action :dougaka-media-assembly/verify-publication-bundle
+    (:target :dougaka-media-assembly/PublicationRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Runs file-count and hash verification against the source CAR bundle and updates the isVerified flag."))
+
+  (action :dougaka-media-assembly/pin-vendor-dependency
+    (:target :dougaka-media-assembly/VendorDependency)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Pins a third-party dependency to an exact version and records the license identifier for compliance tracking."))
+
+  (action :dougaka-media-assembly/update-render-graph-spec
+    (:target :dougaka-media-assembly/RenderGraphSpec)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Modifies codec, resolution, or audio parameters of an existing render graph specification."))
+
+  (action :dougaka-media-assembly/flag-core-module-dual-maintenance
+    (:target :dougaka-media-assembly/AiueosCoreModule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Toggles the dual-maintenance flag on a core module to track .mts/.edn parity status."))
+
+)
