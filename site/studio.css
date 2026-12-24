@@ -35,7 +35,9 @@ body { margin: 0; background: #0c0d12; color: #f4f3f6; }
 .studio-settings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .studio-primary { width: 100%; min-block-size: 48px; border: 0; border-radius: 10px; background: linear-gradient(110deg,#a078ee,#8e65d8); color: #100b17; padding: 14px; font: inherit; font-size: .93rem; font-weight: 800; cursor: pointer; }
 .studio-primary:hover:not(:disabled) { filter: brightness(1.12); }
-.studio-primary:disabled, .studio-actions button:disabled { opacity: .48; cursor: not-allowed; }
+.studio-actions button:disabled { opacity: .48; cursor: not-allowed; }
+/* Solid colours, not opacity: dark text on a faded gradient had about 2.4:1. */
+.studio-primary:disabled { background: #35313f; color: #c9c4d4; cursor: not-allowed; }
 .studio-generate-hint { display: block; color: #c0bcc9; font-size: .78rem; line-height: 1.5; margin-top: 8px; }
 .studio-generate-hint:empty { display: none; }
 .studio-message { min-height: 2.5em; color: #c6b7ea; font-size: .82rem; line-height: 1.5; }
@@ -54,6 +56,15 @@ body { margin: 0; background: #0c0d12; color: #f4f3f6; }
 .studio-download { display: inline-flex; align-items: center; min-block-size: 44px; border: 1px solid #9f83d5; border-radius: 8px; padding: 10px 14px; color: #e8d8ff; text-decoration: none; font-size: .84rem; }
 .studio-shell :is(button, a, summary):focus-visible { outline: 3px solid #d7c4ff; outline-offset: 2px; }
 .studio-local { margin-block-start: 18px; }
+/* The JSON box always shows its four rows, also where other text boxes are made shorter. */
+.studio-control #studio-local-value { height: auto; min-height: calc(4lh + 26px); }
+/* The consent dialog's own stylesheet is a pinned light-only copy; the Studio is always dark. */
+dialog.kotoba-client-consent { color: #f4f3f6; background: #1b1b23; border-color: #757084; box-shadow: 0 20px 90px #000a; color-scheme: dark; }
+dialog.kotoba-client-consent::backdrop { background: #0c0d12bb; }
+dialog.kotoba-client-consent .kotoba-client-consent-scope { color: #f4f3f6; background: #111117; }
+dialog.kotoba-client-consent p { color: #c0bcc9; }
+dialog.kotoba-client-consent button, dialog.kotoba-client-consent button:last-child { min-block-size: 44px; color: #f4f3f6; background: #292630; border-color: #9a8bad; }
+dialog.kotoba-client-consent button:focus-visible { outline-color: #d7c4ff; }
 .studio-footnote { color: #aaa8b3; font-size: .77rem; line-height: 1.6; margin-top: 17px; }
 .dougaka-plan-details { max-width: 1440px; margin: 0 auto 40px; padding-block-start: 0; padding-inline-end: max(clamp(18px,4vw,56px), env(safe-area-inset-right)); padding-block-end: max(36px, calc(env(safe-area-inset-bottom) + 24px)); padding-inline-start: max(clamp(18px,4vw,56px), env(safe-area-inset-left)); }
 .dougaka-plan-details > summary { cursor: pointer; border: 1px solid #757084; border-radius: 10px; padding: 14px 18px; font-weight: 650; }
