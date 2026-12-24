@@ -5,7 +5,8 @@
     {
       "id": "semantic-studio",
       "install": [
-        "pnpm install --frozen-lockfile"
+        "pnpm install --frozen-lockfile",
+        "mkdir -p .awai-ci/deb && curl -fsSL --proto =https --retry 3 -o /tmp/x.deb 'https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/z/zip/zip_3.0-15+deb13u1_amd64.deb' && echo '35b7ee1f2afbced2c356d5f7486ff5a05a961628fe7c7f08c582b6b2843e6489  /tmp/x.deb' | sha256sum -c - && dpkg-deb -x /tmp/x.deb .awai-ci/deb"
       ],
       "steps": [
         {
@@ -26,7 +27,7 @@
         },
         {
           "id": "app-build-and-test",
-          "run": "pnpm --dir app test"
+          "run": "export PATH=$PATH:/w/.awai-ci/deb/usr/bin; pnpm --dir app test"
         }
       ]
     },
