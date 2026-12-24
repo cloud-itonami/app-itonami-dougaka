@@ -25,8 +25,8 @@ async function waitForAppReady(page) {
   ));
 }
 
-async function openApp(t, { locale = "en-US" } = {}) {
-  const page = await browser.newPage({ locale });
+async function openApp(t, { locale = "en-US", viewport = { width: 1280, height: 800 } } = {}) {
+  const page = await browser.newPage({ locale, viewport });
   t.after(() => page.close());
 
   const outsideRequests = [];
@@ -103,7 +103,7 @@ test("Studio tabs, token state, and browser-local project storage enforce consen
     await page.locator("#studio-local-message").textContent(),
     "Action cancelled. Nothing was read from or written to this browser.",
   );
-  assert.equal(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1:project")), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1/local/project")), null);
 
   await page.locator("#studio-local-save").click();
   await dialog.waitFor({ state: "visible" });
@@ -111,6 +111,7 @@ test("Studio tabs, token state, and browser-local project storage enforce consen
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await page.locator("#studio-local-message").getAttribute("data-tone"), "info");
   assert.equal(await page.locator("#studio-local-message").textContent(), "Saved project in this browser.");
+  assert.notEqual(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1/local/project")), null);
 
   await page.reload();
   await waitForAppReady(page);
@@ -253,4 +254,82 @@ test("Timeline ffmpeg assembly planner builds and persists a local plan without 
 
   assert.deepEqual(pageErrors, []);
   assert.equal(outsideRequests.length, 0, `Unexpected outside requests: ${outsideRequests.join(", ")}`);
+});
+
+/** WCAG contrast of an element's text against its own background, with the opacity it is drawn at. */
+const contrast = (locator) => locator.evaluate((node) => {
+  const style = getComputedStyle(node);
+  const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+  if (style.backgroundImage !== "none" || style.opacity !== "1") return 0;
+  const light = (value) => {
+    const [r, g, b] = rgb(value).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [a, b] = [light(style.color), light(style.backgroundColor)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+});
+const background = (locator) => locator.evaluate((node) => getComputedStyle(node).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number));
+
+for (const [locale, words] of Object.entries({
+  "ja-JP": {
+    title: "この操作を1回だけ許可しますか？", deny: "拒否", allow: "1回だけ許可", label: "外部操作の確認", lang: "ja",
+    scope: ["サービス: murakumo-generation", "操作: catalog", "権限: media/generation", "送信先: https://generation.murakumo.cloud", "動作: GET /api/v1/generation/catalog"],
+  },
+  "en-US": {
+    title: "Allow this operation once?", deny: "Deny", allow: "Allow once", label: "External operation approval", lang: "en",
+    scope: ["Service: murakumo-generation", "Operation: catalog", "Capability: media/generation", "Endpoint: https://generation.murakumo.cloud", "Action: GET /api/v1/generation/catalog"],
+  },
+})) {
+  test(`the consent dialog is dark and speaks ${locale}, each time it opens`, async (t) => {
+    const { page, outsideRequests, pageErrors } = await openApp(t, { locale });
+    const dialog = page.locator("dialog.kotoba-client-consent[open]");
+    for (let opened = 0; opened < 2; opened++) {
+      await page.locator("#studio-catalog").click();
+      await dialog.waitFor({ state: "visible" });
+      assert.equal(await dialog.locator("h2").textContent(), words.title);
+      assert.deepEqual(await dialog.locator("button").allTextContents(), [words.deny, words.allow]);
+      assert.equal(await dialog.getAttribute("aria-label"), words.label);
+      assert.equal(await dialog.getAttribute("lang"), words.lang);
+      const scope = (await dialog.locator(".kotoba-client-consent-scope").textContent()).split("\n");
+      assert.deepEqual(scope.slice(0, 5), words.scope, "labels follow the language; values never change");
+      assert.ok(Math.max(...await background(dialog)) < 64, "no white dialog on the dark page");
+      for (const part of ["h2", "p", "button >> nth=0", "button >> nth=1", ".kotoba-client-consent-scope"]) {
+        const node = dialog.locator(part);
+        const own = await node.evaluate((n) => getComputedStyle(n).backgroundColor !== "rgba(0, 0, 0, 0)");
+        if (own) assert.ok(await contrast(node) >= 4.5, `${part} is readable`);
+        else assert.ok(Math.min(...await node.evaluate((n) => getComputedStyle(n).color.match(/\d+/g).slice(0, 3).map(Number))) > 150, `${part} is light text`);
+      }
+      await dialog.getByRole("button", { name: words.deny, exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+    }
+    assert.deepEqual(pageErrors, []);
+    assert.equal(outsideRequests.length, 0);
+  });
+}
+
+test("a Japanese device-only consent says that nothing is sent, and Allow still works", async (t) => {
+  const { page, outsideRequests } = await openApp(t, { locale: "ja-JP" });
+  await page.locator("#studio-local-value").fill('{"name":"x"}');
+  await page.locator("#studio-local-save").click();
+  const dialog = page.locator("dialog.kotoba-client-consent[open]");
+  await dialog.waitFor({ state: "visible" });
+  const scope = await dialog.locator(".kotoba-client-consent-scope").textContent();
+  assert.match(scope, /送信: なし/);
+  assert.doesNotMatch(scope, /送信先:|local\.itonami\.cloud/);
+  await dialog.getByRole("button", { name: "1回だけ許可" }).click();
+  await page.waitForFunction(() => localStorage.getItem("itonami.dougaka.v1/local/project") !== null);
+  assert.equal(outsideRequests.length, 0);
+});
+
+test("disabled submit buttons stay readable and the JSON box shows its last line", async (t) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page } = await openApp(t, { viewport });
+    for (const button of await page.locator("button.studio-primary:disabled").all()) {
+      assert.ok(await contrast(button) >= 4.5, await button.textContent());
+    }
+    const box = page.locator("#studio-local-value");
+    await box.fill('{\n  "name": "Autumn Short",\n  "notes": "offline"\n}');
+    const hidden = await box.evaluate((node) => node.scrollHeight - node.clientHeight);
+    assert.ok(hidden <= 0, `${hidden}px of the JSON box is cut off at ${viewport.width}px`);
+  }
 });

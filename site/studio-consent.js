@@ -15,8 +15,11 @@
 //     WebView this intermittently stalls input (ANR "Input dispatching timed
 //     out"). The modal open is deferred to the next task so the input
 //     pipeline drains first; the consent promise semantics are unchanged.
+//  3. The dialog's own words are English only. For a Japanese page they are
+//     translated before it shows. Values (service, operation, origin, path)
+//     are what the user decides on, so they are never translated or removed.
 
-import { noSendLine } from './studio-i18n.js';
+import { noSendLine, resolveLocale } from './studio-i18n.js';
 
 // One display line stating that even an approval transmits nothing.
 export const NO_SEND_LINE = noSendLine('ja');
@@ -32,6 +35,47 @@ export function rewriteLocalConsentScopeText(text, localOrigin, locale = 'ja') {
   if (index === -1) return text;
   lines.splice(index, 1, noSendLine(locale));
   return lines.join('\n');
+}
+
+const CONSENT_WORDS_JA = Object.freeze({
+  'External operation approval': '外部操作の確認',
+  'Allow this operation once?': 'この操作を1回だけ許可しますか？',
+  'This choice applies only to the displayed operation. Denying sends no request. Browser permissions do not approve subsequent operations.':
+    'この選択は表示中の操作だけに適用されます。拒否すると何も送信しません。ブラウザの権限では、次の操作は許可されません。',
+  Deny: '拒否',
+  'Allow once': '1回だけ許可',
+});
+const SCOPE_LABELS_JA = Object.freeze({
+  Service: 'サービス', Operation: '操作', Capability: '権限', Endpoint: '送信先', Action: '動作',
+  'Data categories': 'データの種類', 'Delivery redirects': '転送先',
+});
+
+/** Translate the labels before the first colon of each scope line; keep every value as it is. */
+export function localizeConsentScopeText(text, locale = 'ja') {
+  if (resolveLocale(locale) !== 'ja') return text;
+  return String(text).split('\n').map((line) => {
+    const at = line.indexOf(': ');
+    const label = at === -1 ? undefined : SCOPE_LABELS_JA[line.slice(0, at)];
+    return label ? `${label}: ${line.slice(at + 2)}` : line;
+  }).join('\n');
+}
+
+// The pinned dialog is reused, so remember its own English words and start from them each time.
+const originalWords = new WeakMap();
+function localizeConsentWords(dialog, locale) {
+  const ja = resolveLocale(locale) === 'ja';
+  const words = (source) => (ja ? CONSENT_WORDS_JA[source] ?? source : source);
+  if (typeof dialog.querySelectorAll === 'function') {
+    for (const node of dialog.querySelectorAll('h2, p, button')) {
+      if (!originalWords.has(node)) originalWords.set(node, node.textContent);
+      node.textContent = words(originalWords.get(node));
+    }
+  }
+  if (typeof dialog.getAttribute === 'function') {
+    if (!originalWords.has(dialog)) originalWords.set(dialog, dialog.getAttribute('aria-label'));
+    dialog.setAttribute('aria-label', words(originalWords.get(dialog)));
+    dialog.setAttribute('lang', ja ? 'ja' : 'en');
+  }
 }
 
 /**
@@ -51,7 +95,12 @@ export function installConsentDisplayFix({ dialog, localOrigin, getLocale = () =
     const scope = typeof dialog.querySelector === 'function'
       ? dialog.querySelector('.kotoba-client-consent-scope')
       : null;
-    if (scope) scope.textContent = rewriteLocalConsentScopeText(scope.textContent ?? '', localOrigin, getLocale());
+    const locale = getLocale();
+    if (scope) {
+      const rewritten = rewriteLocalConsentScopeText(scope.textContent ?? '', localOrigin, locale);
+      scope.textContent = localizeConsentScopeText(rewritten, locale);
+    }
+    localizeConsentWords(dialog, locale);
     if (!dialog.isConnected) { open(); return; } // runtime's catch rejects this synchronously
     setTimeout(() => {
       if (!dialog.isConnected || dialog.open) return;
