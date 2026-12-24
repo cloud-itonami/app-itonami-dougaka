@@ -5,10 +5,8 @@ name: OSDK parity (dual mode)
 # Hosted tooling, not a Native gate, build, packaging or runtime path; nothing
 # native reads osdk/, and this is not a required check.
 
+# Manual only: the checks run from .awai/ci.json on the Awai VM plane (AWAI-4466).
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
