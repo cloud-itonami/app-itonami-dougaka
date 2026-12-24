@@ -21,6 +21,7 @@
       "install": [
         "pnpm install --frozen-lockfile",
         "npm --prefix app ci --no-audit --no-fund",
+        "npm --prefix app run build:android -- aarch64 release",
         "npm --prefix app run build:android -- universal release"
       ],
       "steps": [
