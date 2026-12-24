@@ -21,6 +21,8 @@ function buildWithLibrary(t, {
   abi,
   variant,
   bytes,
+  otherLibraries = {},
+  gradle = 'dependencies {\n    implementation("androidx.webkit:webkit:1.14.0")\n}\n',
   manifestConfigChanges = "orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode",
   manifestXml,
   aapt2XmlTree,
@@ -52,6 +54,8 @@ function buildWithLibrary(t, {
   ]) {
     copyFileSync(new URL(`../${file}`, import.meta.url), join(app, file));
   }
+  cpSync(new URL("../vendor/awai-webview-privacy", import.meta.url), join(app, "vendor/awai-webview-privacy"), { recursive: true });
+  writeFileSync(join(app, "src-tauri/gen/android/app/build.gradle.kts"), gradle);
   cpSync(new URL("../android/res", import.meta.url), join(app, "android/res"), { recursive: true });
   writeFileSync(join(app, `${genMain}/res/drawable-v24/ic_launcher_foreground.xml`), "<vector/>\n");
   writeFileSync(join(app, `${genMain}/res/values/ic_launcher_background.xml`), "<resources><color name=\"ic_launcher_background\">#FFFFFF</color></resources>\n");
@@ -83,7 +87,11 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
   const library = `lib/${abi}/libdougaka_app_lib.so`;
   mkdirSync(join(app, dirname(library)), { recursive: true });
   writeFileSync(join(app, library), bytes);
-  execFileSync("zip", ["-q", "fixture.apk", library], { cwd: app });
+  for (const [name, contents] of Object.entries(otherLibraries)) {
+    mkdirSync(join(app, `lib/${name}`), { recursive: true });
+    writeFileSync(join(app, `lib/${name}/libdougaka_app_lib.so`), contents);
+  }
+  execFileSync("zip", ["-q", "-r", "fixture.apk", "lib"], { cwd: app });
   const result = spawnSync("npm", ["run", "build:android", "--", ...args], {
     cwd: app,
     encoding: "utf8",
@@ -104,6 +112,7 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
     checksum: createHash("sha256").update(readFileSync(join(app, "fixture.apk"))).digest("hex"),
     manifest: readFileSync(join(app, `${genMain}/AndroidManifest.xml`), "utf8"),
     mainActivity: readFileSync(join(app, `${genMain}/java/network/itonami/dougaka/MainActivity.kt`), "utf8"),
+    formServiceOff: existsSync(join(app, `${genMain}/java/network/awai/webview/FormServiceOff.java`)),
     themesDay: readFileSync(join(app, `${genMain}/res/values/themes.xml`), "utf8"),
     themesNight: readFileSync(join(app, `${genMain}/res/values-night/themes.xml`), "utf8"),
     stringsDefault: result.status === 0 ? readFileSync(join(app, `${genMain}/res/values/strings.xml`), "utf8") : "",
@@ -138,6 +147,27 @@ test("build:android x86_64 release prints the APK checksum", (t) => {
   assert.deepEqual(result.tauriArgs, ["android", "build", "--apk", "--target", "x86_64", "--ci"]);
   assert.equal(result.status, 0, result.stderr);
   assert.ok(result.stdout.includes(`${result.checksum}  `), result.stdout);
+});
+
+test("build:android universal release builds and checks both architectures", (t) => {
+  const options = { args: ["universal", "release"], abi: "arm64-v8a", variant: "release", bytes: elf64(183) };
+  const result = buildWithLibrary(t, { ...options, otherLibraries: { x86_64: elf64(62) } });
+  assert.deepEqual(result.tauriArgs, ["android", "build", "--apk", "--target", "aarch64", "--target", "x86_64", "--ci"]);
+  assert.equal(result.status, 0, result.stderr);
+  const half = buildWithLibrary(t, options);
+  assert.equal(half.status, 1);
+  assert.match(half.stderr, /APK missing the dougaka native library for x86_64/);
+});
+
+test("the WebView does not ask Google's form service: set before the WebView, source in the project", (t) => {
+  const options = { args: [], abi: "arm64-v8a", variant: "debug", bytes: elf64(183) };
+  const result = buildWithLibrary(t, options);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.mainActivity, /FormServiceOff\.apply\(\)\s+super\.onCreate/);
+  assert.equal(result.formServiceOff, true);
+  const without = buildWithLibrary(t, { ...options, gradle: "dependencies {\n}\n" });
+  assert.equal(without.status, 1);
+  assert.match(without.stderr, /does not depend on androidx\.webkit/);
 });
 
 for (const [description, bytes] of [
