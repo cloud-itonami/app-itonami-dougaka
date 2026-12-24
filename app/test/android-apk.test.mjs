@@ -91,7 +91,7 @@ cp fixture.apk "$APK_OUTPUT_DIR/dougaka.apk"
     mkdirSync(join(app, `lib/${name}`), { recursive: true });
     writeFileSync(join(app, `lib/${name}/libdougaka_app_lib.so`), contents);
   }
-  execFileSync("zip", ["-q", "-r", "fixture.apk", "lib"], { cwd: app });
+  execFileSync("python3", ["-m", "zipfile", "-c", "fixture.apk", "lib"], { cwd: app });
   const result = spawnSync("npm", ["run", "build:android", "--", ...args], {
     cwd: app,
     encoding: "utf8",
