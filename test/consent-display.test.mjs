@@ -23,8 +23,9 @@ import {
 } from '../site/studio-contract.js';
 import { createLocalStore } from '../site/studio-local.js';
 import {
-  NO_SEND_LINE, installConsentDisplayFix, rewriteLocalConsentScopeText,
+  NO_SEND_LINE, installConsentDisplayFix, localizeConsentScopeText, rewriteLocalConsentScopeText,
 } from '../site/studio-consent.js';
+import { noSendLine } from '../site/studio-i18n.js';
 
 // --- minimal fake DOM for the vendored consent host -------------------------
 class MouseEvent {}
@@ -73,13 +74,13 @@ async function waitForDialog(dialog, capMs = 200) {
   return performance.now() - t0;
 }
 
-function setup() {
+function setup(locale = 'ja') {
   const doc = new FakeDocument();
   globalThis.document = doc;
   const consentHost = createClientConsentHost();
   const dialog = doc.body.children.find((e) => e.tagName === 'DIALOG');
   assert.ok(dialog, 'consent dialog was created');
-  installConsentDisplayFix({ dialog, localOrigin });
+  installConsentDisplayFix({ dialog, localOrigin, getLocale: () => locale });
   const scope = dialog.querySelector('.kotoba-client-consent-scope');
   const buttons = dialog.children.filter((e) => e.tagName === 'BUTTON');
   const [deny, allow] = buttons;
@@ -161,15 +162,23 @@ test('save -> consent -> Allow writes locally only, after the modal opens', asyn
   assert.equal(countingStorage.writes, 1, 'Allow must perform exactly the local write');
 });
 
-test('network consent keeps its endpoint line unchanged', async () => {
-  const { dialog, scope, deny, broker } = setup();
-  const started = broker.invoke(selector('catalog'), {
-    input: new Request(`${generationOrigin}/api/v1/generation/catalog`),
+for (const [locale, label] of [['en', 'Endpoint'], ['ja', '送信先']]) {
+  test(`network consent keeps its endpoint unchanged (${locale})`, async () => {
+    const { dialog, scope, deny, broker } = setup(locale);
+    const started = broker.invoke(selector('catalog'), {
+      input: new Request(`${generationOrigin}/api/v1/generation/catalog`),
+    });
+    await waitForDialog(dialog, 200);
+    const shown = scope.textContent;
+    assert.ok(shown.split('\n').includes(`${label}: ${generationOrigin}`), `endpoint missing: ${shown}`);
+    assert.ok(!shown.includes(noSendLine(locale)), 'network consent must not claim no-send');
+    deny.dispatch('click');
+    await assert.rejects(started, /client operation was not approved/);
   });
-  await waitForDialog(dialog, 200);
-  const shown = scope.textContent;
-  assert.ok(shown.includes(`Endpoint: ${generationOrigin}`), `endpoint missing: ${shown}`);
-  assert.ok(!shown.includes(NO_SEND_LINE), 'network consent must not claim no-send');
-  deny.dispatch('click');
-  await assert.rejects(started, /client operation was not approved/);
+}
+
+test('translating the scope changes labels only, also for a value that looks like a label', () => {
+  const text = ['Service: Endpoint: x', 'Unknown: Service: y', 'Action: GET /a?b=Service: z', 'no label'].join('\n');
+  assert.equal(localizeConsentScopeText(text, 'ja'), ['サービス: Endpoint: x', 'Unknown: Service: y', '動作: GET /a?b=Service: z', 'no label'].join('\n'));
+  assert.equal(localizeConsentScopeText(text, 'en'), text);
 });

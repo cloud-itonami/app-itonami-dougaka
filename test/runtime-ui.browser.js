@@ -103,7 +103,7 @@ test("Studio tabs, token state, and browser-local project storage enforce consen
     await page.locator("#studio-local-message").textContent(),
     "Action cancelled. Nothing was read from or written to this browser.",
   );
-  assert.equal(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1:project")), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1/local/project")), null);
 
   await page.locator("#studio-local-save").click();
   await dialog.waitFor({ state: "visible" });
@@ -111,6 +111,7 @@ test("Studio tabs, token state, and browser-local project storage enforce consen
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await page.locator("#studio-local-message").getAttribute("data-tone"), "info");
   assert.equal(await page.locator("#studio-local-message").textContent(), "Saved project in this browser.");
+  assert.notEqual(await page.evaluate(() => localStorage.getItem("itonami.dougaka.v1/local/project")), null);
 
   await page.reload();
   await waitForAppReady(page);
@@ -316,7 +317,7 @@ test("a Japanese device-only consent says that nothing is sent, and Allow still 
   assert.match(scope, /送信: なし/);
   assert.doesNotMatch(scope, /送信先:|local\.itonami\.cloud/);
   await dialog.getByRole("button", { name: "1回だけ許可" }).click();
-  await page.waitForFunction(() => localStorage.getItem("itonami.dougaka.v1:project") !== null);
+  await page.waitForFunction(() => localStorage.getItem("itonami.dougaka.v1/local/project") !== null);
   assert.equal(outsideRequests.length, 0);
 });
 
