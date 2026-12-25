@@ -1,0 +1,43 @@
+{
+  "schema": "awai-repo-ci.v1",
+  "image": "awai-ci-android:20261224",
+  "jobs": [
+    {
+      "id": "app",
+      "install": [
+        "pnpm install --frozen-lockfile",
+        "npm --prefix app ci --no-audit --no-fund"
+      ],
+      "steps": [
+        {
+          "id": "app-test",
+          "run": "npm --prefix app test"
+        }
+      ]
+    },
+    {
+      "id": "apk",
+      "tier": "main",
+      "install": [
+        "pnpm install --frozen-lockfile",
+        "npm --prefix app ci --no-audit --no-fund",
+        "npm --prefix app run build:android -- aarch64 release",
+        "npm --prefix app run build:android -- universal release"
+      ],
+      "steps": [
+        {
+          "id": "release-apk",
+          "run": "npm --prefix app run build:android -- universal release && mkdir -p app/out && cp app/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk app/out/dougaka-unsigned.apk",
+          "timeoutSec": 2700
+        },
+        {
+          "id": "both-abis",
+          "run": "\"$ANDROID_HOME\"/build-tools/36.0.0/aapt2 dump badging app/out/dougaka-unsigned.apk > /tmp/badging && head -n 3 /tmp/badging && grep native-code /tmp/badging && grep -q \"^package: name='network.itonami.dougaka' versionCode='1001' versionName='0.1.1'\" /tmp/badging && grep -q \"^native-code: 'arm64-v8a' 'x86_64'$\" /tmp/badging"
+        }
+      ],
+      "artifacts": [
+        "app/out/dougaka-unsigned.apk"
+      ]
+    }
+  ]
+}

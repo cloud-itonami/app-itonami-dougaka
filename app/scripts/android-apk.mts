@@ -19,13 +19,20 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type AndroidTarget = "aarch64" | "x86_64";
 export type AndroidAbi = "arm64-v8a" | "x86_64";
+/** Command-line target -> the Rust targets it builds and the ABI folder each one must fill. */
+const TARGETS = {
+  aarch64: { aarch64: "arm64-v8a" },
+  x86_64: { x86_64: "x86_64" },
+  universal: { aarch64: "arm64-v8a", x86_64: "x86_64" },
+} as const satisfies Record<string, Readonly<Record<string, AndroidAbi>>>;
+export type AndroidTarget = keyof typeof TARGETS;
 export type BuildVariant = "debug" | "release";
 
 export interface BuildOptions {
   target: AndroidTarget;
-  abi: AndroidAbi;
+  rustTargets: readonly string[];
+  abis: readonly AndroidAbi[];
   variant: BuildVariant;
   tauriVariantArgs: readonly string[];
 }
@@ -55,26 +62,18 @@ export function parseArgs(
   programName = "scripts/android-apk.mts",
 ): BuildOptions {
   if (argv.length > 2) {
-    throw new CliError(`Usage: ${programName} [aarch64|x86_64] [debug|release]`, 2);
+    throw new CliError(`Usage: ${programName} [aarch64|x86_64|universal] [debug|release]`, 2);
   }
 
   const rawTarget = argv[0] || "aarch64";
   const rawVariant = argv[1] || "debug";
 
-  let target: AndroidTarget;
-  let abi: AndroidAbi;
-  switch (rawTarget) {
-    case "aarch64":
-      target = "aarch64";
-      abi = "arm64-v8a";
-      break;
-    case "x86_64":
-      target = "x86_64";
-      abi = "x86_64";
-      break;
-    default:
-      throw new CliError(`Unsupported Android target: ${rawTarget}`, 2);
+  if (!Object.hasOwn(TARGETS, rawTarget)) {
+    throw new CliError(`Unsupported Android target: ${rawTarget}`, 2);
   }
+  const target = rawTarget as AndroidTarget;
+  const rustTargets = Object.keys(TARGETS[target]);
+  const abis = Object.values(TARGETS[target]);
 
   let variant: BuildVariant;
   let tauriVariantArgs: readonly string[];
@@ -91,7 +90,7 @@ export function parseArgs(
       throw new CliError(`Unsupported Android build variant: ${rawVariant}`, 2);
   }
 
-  return { target, abi, variant, tauriVariantArgs };
+  return { target, rustTargets, abis, variant, tauriVariantArgs };
 }
 
 export function validatePackageIdentifier(identifier: unknown): string {
@@ -195,6 +194,28 @@ export function renderMainActivity(template: string, pkg: string): string {
     );
   }
   return template.replace(/^package __PACKAGE__$/m, () => `package ${validPkg}`);
+}
+
+/**
+ * Copies the pinned FormServiceOff source into the generated Android project. MainActivity calls it so that WebView
+ * does not ask content-autofill.googleapis.com about the page.
+ */
+export function installWebviewPrivacy(vendorDir: string, androidApp: string): void {
+  const { sourceFiles } = JSON.parse(
+    readFileSync(join(vendorDir, "provenance.json"), "utf8"),
+  ) as { sourceFiles: Record<string, string> };
+  for (const [file, expected] of Object.entries(sourceFiles)) {
+    const bytes = readFileSync(join(vendorDir, "android", file));
+    if (createHash("sha256").update(bytes).digest("hex") !== expected) {
+      throw new CliError(`vendor pin drift: awai-webview-privacy ${file}`, 1);
+    }
+    const target = join(androidApp, "src", "main", "java", file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, bytes);
+  }
+  if (!/^\s*implementation\("androidx\.webkit:webkit:/m.test(readFileSync(join(androidApp, "build.gradle.kts"), "utf8"))) {
+    throw new CliError("the generated Android project does not depend on androidx.webkit", 1);
+  }
 }
 
 export function extractThemeName(existingThemesXml: string | undefined): string {
@@ -410,7 +431,7 @@ export function runBuild(
   env: NodeJS.ProcessEnv = process.env,
 ): void {
   const programName = process.argv[1] || "scripts/android-apk.mts";
-  const { target, abi, variant, tauriVariantArgs } = parseArgs(argv, programName);
+  const { target, rustTargets, abis, variant, tauriVariantArgs } = parseArgs(argv, programName);
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const androidEnv = resolveAndroidEnv(env);
@@ -480,6 +501,9 @@ export function runBuild(
   );
   writeFileSync(activity, renderMainActivity(mainActivityTemplate, pkg), "utf8");
 
+  // The generated project has no place of its own for shared sources: copy them in (AWAI-4687).
+  installWebviewPrivacy(join(root, "vendor", "awai-webview-privacy"), join(androidGenDir, "app"));
+
   const existingThemesDay = isRegularFile(themesDay)
     ? readFileSync(themesDay, "utf8")
     : undefined;
@@ -542,7 +566,7 @@ export function runBuild(
 
   runInherited(
     tauriBin,
-    ["android", "build", "--apk", "--target", target, "--ci", ...tauriVariantArgs],
+    ["android", "build", "--apk", ...rustTargets.flatMap((name) => ["--target", name]), "--ci", ...tauriVariantArgs],
     root,
     childEnv,
   );
@@ -578,30 +602,32 @@ export function runBuild(
     childEnv,
     `Unable to read APK entries for ${target}`,
   );
-  const library = `lib/${abi}/libdougaka_app_lib.so`;
-  const matchingEntries = entriesOutput
-    .split(/\r?\n/)
-    .filter((line) => line === library);
+  for (const abi of abis) {
+    const library = `lib/${abi}/libdougaka_app_lib.so`;
+    const matchingEntries = entriesOutput
+      .split(/\r?\n/)
+      .filter((line) => line === library);
 
-  if (matchingEntries.length === 0) {
-    throw new CliError(
-      `APK missing the dougaka native library for ${abi}`,
-      1,
+    if (matchingEntries.length === 0) {
+      throw new CliError(
+        `APK missing the dougaka native library for ${abi}`,
+        1,
+      );
+    }
+    if (matchingEntries.length > 1) {
+      throw new CliError(
+        `APK contains duplicate dougaka native libraries for ${abi}`,
+        1,
+      );
+    }
+
+    runInherited(
+      process.execPath,
+      ["scripts/verify-apk-library.mjs", apk, library, abi],
+      root,
+      childEnv,
     );
   }
-  if (matchingEntries.length > 1) {
-    throw new CliError(
-      `APK contains duplicate dougaka native libraries for ${abi}`,
-      1,
-    );
-  }
-
-  runInherited(
-    process.execPath,
-    ["scripts/verify-apk-library.mjs", apk, library, abi],
-    root,
-    childEnv,
-  );
 
   const buildToolsDir = join(androidEnv.androidHome, "build-tools");
   if (isDirectory(buildToolsDir)) {

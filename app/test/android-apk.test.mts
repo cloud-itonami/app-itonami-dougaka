@@ -20,35 +20,50 @@ const SCRIPT_PATH = fileURLToPath(
 test("parseArgs resolves defaults and valid target/variant combinations", () => {
   assert.deepEqual(parseArgs([]), {
     target: "aarch64",
-    abi: "arm64-v8a",
+    rustTargets: ["aarch64"],
+    abis: ["arm64-v8a"],
     variant: "debug",
     tauriVariantArgs: ["--debug"],
   });
 
   assert.deepEqual(parseArgs(["aarch64"]), {
     target: "aarch64",
-    abi: "arm64-v8a",
+    rustTargets: ["aarch64"],
+    abis: ["arm64-v8a"],
     variant: "debug",
     tauriVariantArgs: ["--debug"],
   });
 
   assert.deepEqual(parseArgs(["aarch64", "release"]), {
     target: "aarch64",
-    abi: "arm64-v8a",
+    rustTargets: ["aarch64"],
+    abis: ["arm64-v8a"],
     variant: "release",
     tauriVariantArgs: [],
   });
 
   assert.deepEqual(parseArgs(["x86_64", "debug"]), {
     target: "x86_64",
-    abi: "x86_64",
+    rustTargets: ["x86_64"],
+    abis: ["x86_64"],
     variant: "debug",
     tauriVariantArgs: ["--debug"],
   });
 
   assert.deepEqual(parseArgs(["x86_64", "release"]), {
     target: "x86_64",
-    abi: "x86_64",
+    rustTargets: ["x86_64"],
+    abis: ["x86_64"],
+    variant: "release",
+    tauriVariantArgs: [],
+  });
+});
+
+test("parseArgs universal builds both architectures into one APK", () => {
+  assert.deepEqual(parseArgs(["universal", "release"]), {
+    target: "universal",
+    rustTargets: ["aarch64", "x86_64"],
+    abis: ["arm64-v8a", "x86_64"],
     variant: "release",
     tauriVariantArgs: [],
   });
@@ -62,7 +77,7 @@ test("parseArgs rejects invalid arg count, unsupported target, and unsupported v
       assert.equal(err.exitCode, 2);
       assert.match(
         err.message,
-        /Usage: scripts\/android-apk\.mts \[aarch64\|x86_64\] \[debug\|release\]/,
+        /Usage: scripts\/android-apk\.mts \[aarch64\|x86_64\|universal\] \[debug\|release\]/,
       );
       return true;
     },
@@ -91,7 +106,7 @@ test("parseArgs rejects invalid arg count, unsupported target, and unsupported v
 
 test("CLI exits with status 2 on invalid arg count, target, or variant", () => {
   const cases: ReadonlyArray<readonly [readonly string[], RegExp]> = [
-    [["aarch64", "debug", "extra"], /Usage: .* \[aarch64\|x86_64\] \[debug\|release\]/],
+    [["aarch64", "debug", "extra"], /Usage: .* \[aarch64\|x86_64\|universal\] \[debug\|release\]/],
     [["mips64", "debug"], /Unsupported Android target: mips64/],
     [["aarch64", "staging"], /Unsupported Android build variant: staging/],
   ];
