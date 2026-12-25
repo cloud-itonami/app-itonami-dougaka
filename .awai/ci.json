@@ -1,12 +1,24 @@
 {
   "schema": "awai-repo-ci.v1",
-  "image": "awai-ci-node24:20261216",
+  "image": "awai-ci-android:20261224",
   "jobs": [
+    {
+      "id": "app",
+      "install": [
+        "pnpm install --frozen-lockfile",
+        "npm --prefix app ci --no-audit --no-fund"
+      ],
+      "steps": [
+        {
+          "id": "app-test",
+          "run": "npm --prefix app test"
+        }
+      ]
+    },
     {
       "id": "semantic-studio",
       "install": [
-        "pnpm install --frozen-lockfile",
-        "mkdir -p .awai-ci/deb && curl -fsSL --proto =https --retry 3 -o /tmp/x.deb 'https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/z/zip/zip_3.0-15+deb13u1_amd64.deb' && echo '35b7ee1f2afbced2c356d5f7486ff5a05a961628fe7c7f08c582b6b2843e6489  /tmp/x.deb' | sha256sum -c - && dpkg-deb -x /tmp/x.deb .awai-ci/deb"
+        "pnpm install --frozen-lockfile"
       ],
       "steps": [
         {
@@ -24,10 +36,6 @@
         {
           "id": "test-studio",
           "run": "pnpm run test:studio"
-        },
-        {
-          "id": "app-build-and-test",
-          "run": "export PATH=$PATH:/w/.awai-ci/deb/usr/bin; pnpm --dir app test"
         }
       ]
     },
@@ -46,6 +54,30 @@
           "id": "compile",
           "run": "pnpm osdk:compile"
         }
+      ]
+    },
+    {
+      "id": "apk",
+      "tier": "main",
+      "install": [
+        "pnpm install --frozen-lockfile",
+        "npm --prefix app ci --no-audit --no-fund",
+        "npm --prefix app run build:android -- aarch64 release",
+        "npm --prefix app run build:android -- universal release"
+      ],
+      "steps": [
+        {
+          "id": "release-apk",
+          "run": "npm --prefix app run build:android -- universal release && mkdir -p app/out && cp app/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk app/out/dougaka-unsigned.apk",
+          "timeoutSec": 2700
+        },
+        {
+          "id": "both-abis",
+          "run": "\"$ANDROID_HOME\"/build-tools/36.0.0/aapt2 dump badging app/out/dougaka-unsigned.apk > /tmp/badging && head -n 3 /tmp/badging && grep native-code /tmp/badging && grep -q \"^package: name='network.itonami.dougaka' versionCode='1001' versionName='0.1.1'\" /tmp/badging && grep -q \"^native-code: 'arm64-v8a' 'x86_64'$\" /tmp/badging"
+        }
+      ],
+      "artifacts": [
+        "app/out/dougaka-unsigned.apk"
       ]
     }
   ]

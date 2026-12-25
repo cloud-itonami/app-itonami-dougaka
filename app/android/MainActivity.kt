@@ -8,6 +8,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlin.math.max
+import network.awai.webview.FormServiceOff
 
 /**
  * Dougaka Studio Android activity (AWAI-4309 / item:806 DG1).
@@ -26,6 +27,8 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before the WebView exists: it must not ask Google's form service about this page (AWAI-4687).
+        FormServiceOff.apply()
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val content = findViewById<View>(android.R.id.content)
