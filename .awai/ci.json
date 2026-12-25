@@ -16,6 +16,47 @@
       ]
     },
     {
+      "id": "semantic-studio",
+      "install": [
+        "pnpm install --frozen-lockfile"
+      ],
+      "steps": [
+        {
+          "id": "sdk-generations",
+          "run": "pnpm run generate:sdk /tmp/dougaka-a && pnpm run generate:sdk /tmp/dougaka-b && diff -r /tmp/dougaka-a /tmp/dougaka-b && git diff --no-index -- sdk /tmp/dougaka-a/sdk"
+        },
+        {
+          "id": "check-semantic",
+          "run": "pnpm run check:semantic"
+        },
+        {
+          "id": "test-semantic",
+          "run": "pnpm run test:semantic"
+        },
+        {
+          "id": "test-studio",
+          "run": "pnpm run test:studio"
+        }
+      ]
+    },
+    {
+      "id": "osdk-parity",
+      "memoryMiB": 2048,
+      "install": [
+        "pnpm install --frozen-lockfile"
+      ],
+      "steps": [
+        {
+          "id": "parity",
+          "run": "pnpm osdk:parity"
+        },
+        {
+          "id": "compile",
+          "run": "pnpm osdk:compile"
+        }
+      ]
+    },
+    {
       "id": "apk",
       "tier": "main",
       "install": [
